@@ -1,0 +1,105 @@
+{% extends 'base_index.html' %}
+
+{#
+  Example of Svelte islands in a Jinja page. See static/js/islands/README.md.
+  Everything outside the three island() calls is ordinary Jinja and Vanilla.
+#}
+
+{% block title %}Svelte islands example{% endblock %}
+
+{% block meta_description %}
+  Example page: Svelte components rendered at build time and hydrated inside a Jinja page, with the meganav unchanged.
+{% endblock %}
+
+{# Root classes for pragma's tokens: context, density and colour mode. #}
+{% block html_attributes %} class="site comfortable light"{% endblock %}
+
+{% block extra_metatags %}
+  {# An example, not a page for search results. #}
+  <meta name="robots" content="noindex" />
+  {# Lets Vite copy the CSP nonce onto the preload links it creates. #}
+  <meta property="csp-nonce" nonce="{{ csp_nonce }}" />
+{% endblock %}
+
+{% block stylesheets %}
+  {# The usual site styles, with all of Vanilla inside @layer vanilla (static/sass/styles-islands.scss). #}
+  <link rel="stylesheet"
+        type="text/css"
+        media="screen"
+        href="{{ versioned_static('css/styles-islands.css') }}" />
+  {# Pragma's tokens, the Vanilla adapter and every island's CSS, built by Vite. #}
+  <link rel="stylesheet"
+        type="text/css"
+        media="screen"
+        href="{{ versioned_static('js/dist/islands/islands.css') }}" />
+{% endblock stylesheets %}
+
+{% block body_class %}
+  is-paper
+{% endblock body_class %}
+
+{% block content %}
+  <section class="p-section--hero">
+    <div class="row--50-50">
+      <div class="col">
+        <h1>Svelte islands in a Jinja page</h1>
+      </div>
+      <div class="col">
+        <p>
+          The meganav, this text and the footer come from Jinja, as on every page. The three boxed parts below are Svelte components: they were rendered to HTML when the site was built, and Flask's <code>island()</code> helper placed them here. View the page source: their content is there before any JavaScript runs.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-12">
+        <p class="p-text--small-caps">Static island · no JavaScript</p>
+        {{ island("product-summary") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-9 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island</p>
+        {{ island("product-finder") }}
+      </div>
+      <div class="col-3 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island · shares a store with the finder</p>
+        {{ island("compare-tray") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--50-50">
+      <div class="col">
+        <h2>How this page works</h2>
+      </div>
+      <div class="col">
+        <ul class="p-list--divided">
+          <li class="p-list__item">
+            <strong>Build.</strong> <code>yarn build-islands</code> renders each island to HTML with props built from <code>navigation.yaml</code>, the file the meganav comes from. Source: <code>static/js/islands/</code>.
+          </li>
+          <li class="p-list__item">
+            <strong>Request.</strong> Flask's <code>island()</code> helper (<code>webapp/islands.py</code>) puts that HTML in the page. Nothing renders Svelte at request time.
+          </li>
+          <li class="p-list__item">
+            <strong>Browser.</strong> One module script, carrying the page's CSP nonce, hydrates the finder and the tray. The summary ships no JavaScript.
+          </li>
+          <li class="p-list__item">
+            <strong>Styles.</strong> This page loads the site stylesheet with Vanilla inside a cascade layer, plus pragma's CSS through <code>@canonical/styles-vanilla-adapter</code>. Other pages are unchanged.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
+  {% if island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}
