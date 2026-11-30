@@ -146,7 +146,7 @@ jobs:
               { title: issue.title, body, truncated: (issue.body ?? '').length > MAX_BODY },
               null,
               2,
-            );
+            ).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
             // The skill file holds the instructions; drop its frontmatter.
             const skill = fs
