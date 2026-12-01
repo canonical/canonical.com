@@ -10,7 +10,7 @@ from canonicalwebteam.flask_base.env import get_flask_env
 from canonicalwebteam.discourse import RateLimitedError
 
 from webapp.announcement_bar import get_announcement_bar_context
-from webapp.seo import canonical_url
+from webapp.seo import NOINDEX_PATHS, canonical_url
 
 logger = logging.getLogger(__name__)
 
@@ -605,6 +605,10 @@ def init_handlers(app):
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
         if get_flask_env("FLASK_ENV", "production") != "production":
             response.headers["X-Robots-Tag"] = "none"
+        # Not disallowed in robots.txt: crawlers must be able to fetch the
+        # page to see this header, otherwise a link alone can get it indexed.
+        if flask.request.path in NOINDEX_PATHS:
+            response.headers.setdefault("X-Robots-Tag", "noindex")
         return response
 
     @app.errorhandler(503)

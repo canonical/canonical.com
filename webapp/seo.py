@@ -15,6 +15,9 @@ CANONICAL_QUERY_PARAMS = frozenset(
 # spam link create an indexable variant of any page.
 NUMERIC_QUERY_PARAMS = frozenset({"page", "month", "year"})
 
+# Paths served with X-Robots-Tag: noindex.
+NOINDEX_PATHS = frozenset({"/search"})
+
 
 def canonical_url():
     """The request URL without its query string, plus allowlisted params.
