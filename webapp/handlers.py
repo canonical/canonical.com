@@ -10,6 +10,7 @@ from canonicalwebteam.flask_base.env import get_flask_env
 from canonicalwebteam.discourse import RateLimitedError
 
 from webapp.announcement_bar import get_announcement_bar_context
+from webapp.seo import canonical_url
 
 logger = logging.getLogger(__name__)
 
@@ -544,6 +545,10 @@ def init_handlers(app):
     @app.context_processor
     def inject_csp_nonce():
         return {"csp_nonce": getattr(flask.g, "csp_nonce", "")}
+
+    @app.context_processor
+    def inject_canonical_url():
+        return {"canonical_href": canonical_url}
 
     @app.context_processor
     def inject_announcement_bar():
