@@ -20,7 +20,7 @@ context:
         url: "https://assets.ubuntu.com/v1/e7f9bb41-Ubuntu%20Core%20DS%201.5.2024.pdf"
         type: "button"
       - text: "Read more about CRA compliance on Ubuntu\u00A0\u203A"
-        url: "https://ubuntu.com/engage/iot-compliance-in-the-global-market-a-guide-for-iot-device-manufacturers?_gl=1*1w6nc6w*_gcl_au*MjAyNTc4NzE0Mi4xNzc4MTQ3MDEx"
+        url: "https://ubuntu.com/engage/iot-compliance-in-the-global-market-a-guide-for-iot-device-manufacturers"
         type: "link"
   blog:
     title: "Latest from our blog"
