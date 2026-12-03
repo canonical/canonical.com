@@ -894,9 +894,11 @@ class BlogSitemapPage(BlogView):
             return response
 
 
+CANONICAL_BLOG_CATEGORY_ID = 4878
+
 blog_views = BlogViews(
     api=BlogAPI(session=get_requests_session()),
-    category_ids=[4878],
+    category_ids=[CANONICAL_BLOG_CATEGORY_ID],
     per_page=16,
 )
 
@@ -909,8 +911,25 @@ app.add_url_rule(
     view_func=BlogSitemapPage.as_view("sitemap_page", blog_views=blog_views),
 )
 
+
+class CanonicalOnlyBlogAPI(BlogAPI):
+    """WordPress only ORs categories, so "announcements" also returns posts
+    that belong to other sites (e.g. ubuntu.com) and 404 under /blog/<slug>.
+    Drop any post that isn't also in the Canonical blog category.
+    """
+
+    def get_articles(self, *args, **kwargs):
+        articles, metadata = super().get_articles(*args, **kwargs)
+        articles = [
+            article
+            for article in articles
+            if CANONICAL_BLOG_CATEGORY_ID in article.get("categories", [])
+        ]
+        return articles, metadata
+
+
 latest_news_blog_views = BlogViews(
-    api=BlogAPI(session=get_requests_session()),
+    api=CanonicalOnlyBlogAPI(session=get_requests_session()),
     category_ids=[4881],  # announcements
     per_page=16,
 )
