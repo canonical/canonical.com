@@ -19,5 +19,8 @@ export function renderIsland(
   if (!island) {
     throw new Error(`No component for island "${name}" (expected ${file})`);
   }
-  return render(island.default, { props }).body;
+  // $props.id() (pragma's Modal uses it) numbers ids from 1 in every render()
+  // call, so two islands on one page would repeat them. The prefix keeps them
+  // unique; hydration reuses whatever ids the HTML carries.
+  return render(island.default, { props, idPrefix: name }).body;
 }

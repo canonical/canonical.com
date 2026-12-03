@@ -23,6 +23,22 @@ Crawlers and LLM fetchers get the complete HTML. Islands built with `hydrate: fa
 
 Run `yarn build-islands` (or `yarn watch-islands`) after changes. Flask picks up a rebuilt manifest without a restart.
 
+## Islands with subroutes
+
+Routes belong to Flask, as for every other page. An island with subroutes is rendered once per route at build time, and Flask serves each route at its own URL. Example: `/islands-example/products` and `/islands-example/products/<section>`, one page per meganav product section.
+
+1. In `islands.config.mjs`, give the island `routes` instead of `props`. Each key is a URL segment (`""` is the index) with a `title`, a `description`, `props` and, if it differs from the island's, `hydrate`. See `directoryRoutes()`.
+2. Add a view in `webapp/app.py` that looks the route up with `islands.route(name, segment)` and returns a 404 when the build didn't make it. See `islands_example_products()`.
+3. In its template, place the route with `{{ island(name, segment) }}` and use `route.title` and `route.description` for `<head>`. Name templates that only a view renders with a leading `_` (`_products.html`), so the template finder doesn't also serve them at their own URL. Shared blocks for island pages are in `templates/islands-example/_layout.html`.
+4. Link between routes with ordinary `<a href>`. Each route is a full page load: a real URL for crawlers, with complete HTML and no JavaScript needed.
+
+Things to know:
+
+- **The routes are fixed at build time.** Content from an API on each request (partners, Greenhouse roles, blog posts) can't be listed this way. That needs request-time rendering.
+- **Hydration is per route.** The directory's index is built with `hydrate: false` and loads no JavaScript; its section pages hydrate for the search box.
+- **Sitemaps.** If the routes are meant to be indexed, list them in a sitemap; `islands.routes(name)` returns them.
+- **Client-side navigation is an add-on, not the default.** The island could intercept its own links and switch routes with `history.pushState`, but then it needs every route's data in the browser, and it has to do what a full page load does for free: update `<title>`, meta tags and the Jinja parts of the page, move focus, and record the page view for analytics.
+
 ## Rules
 
 - **Props are fixed at build time.** The helper only ever sends the props the build rendered with. If the page's props differed, Svelte would quietly rewrite the HTML once JavaScript loads, after crawlers had indexed the build version. Data that changes per request belongs in a fetch after hydration, or needs request-time rendering.
@@ -30,6 +46,7 @@ Run `yarn build-islands` (or `yarn watch-islands`) after changes. Flask picks up
 - **Shared stores are written only in the browser.** During the build every island renders in one process, so a module-level store changed during one render would carry into the next. See `lib/compare.svelte.ts`.
 - **No inline `<script>` in island markup.** It would have no nonce, and the CSP blocks it.
 - **Link the loader with `island_loader()`, never `versioned_static()`.** Island chunks import the loader's shared code by its file name. A `?v=` URL is a different module to the browser, so the page would load the loader twice and run two Svelte runtimes, and hydration fails.
+- **Ids come from the HTML.** `render.ts` gives each island its name as `idPrefix`, so ids from `$props.id()` (pragma's Modal uses it) can't repeat across islands on a page. Hydration reuses the ids the build wrote, so the loader needs no prefix.
 - **Keys in keyed `{#each}` blocks must be unique.** The build-time render doesn't check, but hydration does, and stops with `each_key_duplicate`. (`navigation.yaml` lists snapcraft.io both with and without a trailing slash, so `islands.config.mjs` normalises URLs.)
 
 ## Styles
@@ -40,7 +57,22 @@ Pragma's components and Vanilla share the page through `@canonical/styles-vanill
 - `pragma.css` (bundled into `islands.css`) brings pragma's tokens, the confinement of pragma's element styles to `.ds` roots, and the boundary that keeps Vanilla out of them. The helper gives every island root the `ds` class.
 - `build.mjs` passes an empty PostCSS config to Vite. Otherwise Vite would pick up the repo's `postcss.config.js`, whose PurgeCSS step removes selector branches it can't find in templates (`:scope`, `:not(svg, svg *)`) and silently breaks the adapter's boundary.
 - Don't load `@canonical/styles` on these pages: it styles the whole document, meganav included.
-- The build reports four `/icons/*.svg` URLs it can't resolve. Pragma's criticality tokens name them, but nothing fetches them unless a component uses `--modifier-icon`, and none here does.
+- Pragma's criticality modifiers point at icons on the site root (`url("/icons/warning.svg#warning")`), which canonical.com doesn't serve. `build.mjs` aliases `/icons/` to `@canonical/ds-assets/icons`, so Vite copies the four icons into `static/js/dist/islands/assets/` and rewrites the URLs. Announcement uses them.
+
+## Pragma components
+
+`islands/PragmaShowcase.svelte` uses four of the five components `@canonical/svelte-ds-global` 0.47.0 exports:
+
+| Component | Status | Notes |
+|---|---|---|
+| `Badge` | stable | Numbers only; `criticality` sets the colour, `capped` shows 999+. |
+| `Breadcrumbs` | stable | `items` is a list of `{ url, label }`, with `current: true` on the last. |
+| `Announcement` | work in progress | `criticality` sets the colour and icon (see Styles). |
+| `Modal` | work in progress | A native `<dialog>`, opened through the browser's invoker commands (`commandfor`), so its trigger works before hydration where browsers support them. |
+
+`SkipLink` is also exported, as work in progress. Pragma has no Button yet, so buttons are plain elements styled with pragma's tokens (`--color-foreground-primary`, `--color-text-onForegroundPrimary` and so on).
+
+Import components from the package root (`import { Badge, Modal } from "@canonical/svelte-ds-global"`). Each one imports its own CSS, which ends up in `islands.css`. Vanilla's classes (`p-button`, `p-heading--*`) don't work inside islands: the adapter reverts Vanilla inside `.ds` roots, so style island markup with pragma's tokens.
 
 ## Content Security Policy
 

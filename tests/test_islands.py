@@ -15,6 +15,23 @@ MANIFEST = {
             "props": {"items": ['Juju & "charms"', "</script>"]},
         },
         "summary": {"hydrate": False, "html": "<p>Static</p>"},
+        "directory": {
+            "routes": {
+                "": {
+                    "title": "Products by category",
+                    "description": "Every section",
+                    "hydrate": False,
+                    "html": "<p>Index</p>",
+                },
+                "kubernetes": {
+                    "title": "Kubernetes products",
+                    "description": "Kubernetes section",
+                    "hydrate": True,
+                    "html": "<p>Kubernetes</p>",
+                    "props": {"view": "section"},
+                },
+            }
+        },
     },
 }
 
@@ -83,6 +100,34 @@ class TestIslands(unittest.TestCase):
             json.dump(updated, manifest_file)
         os.utime(self.path, (1, 1))
         self.assertIn("<p>New</p>", str(self.islands.render("summary")))
+
+    def test_route_renders_that_routes_html_and_props(self):
+        out = str(self.islands.render("directory", "kubernetes"))
+        self.assertIn('data-island="directory"', out)
+        self.assertIn("<p>Kubernetes</p>", out)
+        self.assertIn("&#34;view&#34;:&#34;section&#34;", out)
+
+    def test_index_route_is_the_default_and_can_be_static(self):
+        out = str(self.islands.render("directory"))
+        self.assertEqual(out, '<div class="ds"><p>Index</p></div>')
+
+    def test_route_metadata_for_views(self):
+        self.assertEqual(
+            self.islands.route("directory", "kubernetes"),
+            {
+                "title": "Kubernetes products",
+                "description": "Kubernetes section",
+                "hydrate": True,
+            },
+        )
+        self.assertEqual(self.islands.routes("directory"), ["", "kubernetes"])
+
+    def test_unknown_route_is_none_so_the_view_can_404(self):
+        self.assertIsNone(self.islands.route("directory", "nope"))
+        self.assertIsNone(self.islands.route("finder", ""))
+        with self.assertLogs("webapp.islands", level="WARNING"):
+            out = str(self.islands.render("directory", "nope"))
+        self.assertIn('data-island-missing="directory"', out)
 
 
 if __name__ == "__main__":

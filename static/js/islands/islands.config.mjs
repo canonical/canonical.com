@@ -5,6 +5,11 @@
 // writes the same JSON into the page for hydration.
 //
 // `hydrate: false` islands are rendered to HTML only and ship no JavaScript.
+//
+// An island with `routes` is rendered once per route, each with its own props,
+// title and description (and `hydrate`, if it differs from the island's).
+// Flask serves each route at its own URL: see islands_example_products() in
+// webapp/app.py. The route keys are the URL segments; "" is the index.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
@@ -68,6 +73,56 @@ function loadProducts(repoRoot) {
   return { products: [...byUrl.values()], categories };
 }
 
+function slugify(label) {
+  return label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Routes for the product directory: an index of the meganav's product
+ * sections, and a page per section.
+ */
+function directoryRoutes(products, categories) {
+  const base = "/islands-example/products";
+  const sections = categories.map((label) => ({
+    slug: slugify(label),
+    label,
+    count: products.filter((p) => p.categories.includes(label)).length,
+  }));
+  const routes = {
+    "": {
+      title: "Products by category",
+      description: `Canonical's ${products.length} meganav products, in ${sections.length} sections.`,
+      // The index has nothing interactive, so it ships no JavaScript.
+      hydrate: false,
+      props: { view: "index", base, sections },
+    },
+  };
+  for (const section of sections) {
+    routes[section.slug] = {
+      title: `${section.label} products`,
+      description: `The ${section.count} products in the meganav's ${section.label} section.`,
+      props: {
+        view: "section",
+        base,
+        sections,
+        section,
+        products: products
+          .filter((p) => p.categories.includes(section.label))
+          .map(({ id, name, description, url }) => ({
+            id,
+            name,
+            description,
+            url,
+          })),
+      },
+    };
+  }
+  return routes;
+}
+
 export function defineIslands(repoRoot) {
   const { products, categories } = loadProducts(repoRoot);
   const counts = categories.map((label) => ({
@@ -91,6 +146,20 @@ export function defineIslands(repoRoot) {
     "compare-tray": {
       hydrate: true,
       props: {},
+    },
+    "product-directory": {
+      hydrate: true,
+      routes: directoryRoutes(products, categories),
+    },
+    "pragma-showcase": {
+      hydrate: true,
+      props: {
+        productCount: products.length,
+        trail: [
+          { url: "/", label: "Home" },
+          { key: "islands-example", label: "Svelte islands example", current: true },
+        ],
+      },
     },
   };
 }

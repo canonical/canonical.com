@@ -27,6 +27,19 @@ const publicBase = "/static/js/dist/islands/";
 // `:not(svg, svg *)`), which silently breaks the Vanilla adapter's boundary.
 const css = { postcss: { plugins: [] } };
 
+// Pragma's criticality modifiers point at icons on the site root
+// (url("/icons/information.svg#information")), which canonical.com doesn't
+// serve. Resolve them from @canonical/ds-assets instead, so Vite copies the
+// icons into the build and rewrites the URLs.
+const resolve = {
+  alias: [
+    {
+      find: /^\/icons\//,
+      replacement: path.join(repoRoot, "node_modules/@canonical/ds-assets/icons/"),
+    },
+  ],
+};
+
 const plugins = () => [
   svelte({
     preprocess: vitePreprocess(),
@@ -44,6 +57,7 @@ await build({
   logLevel: "warn",
   plugins: plugins(),
   css,
+  resolve,
   build: {
     outDir,
     emptyOutDir: true,
@@ -80,6 +94,7 @@ await build({
   logLevel: "warn",
   plugins: plugins(),
   css,
+  resolve,
   // Bundle everything, including .svelte files from node_modules, so the render
   // step below needs nothing else.
   ssr: { noExternal: true },
@@ -107,15 +122,32 @@ const manifest = {
   loader: publicBase + viteManifest["client.ts"].file,
   islands: {},
 };
-for (const [name, island] of Object.entries(defineIslands(repoRoot))) {
-  // Round-trip through JSON so the build renders with exactly what the browser
-  // will parse from data-props (no undefined values, Dates as strings, ...).
-  const props = JSON.parse(JSON.stringify(island.props));
-  manifest.islands[name] = {
-    hydrate: island.hydrate,
+// Round-trip props through JSON so the build renders with exactly what the
+// browser will parse from data-props (no undefined values, Dates as strings).
+function renderEntry(name, hydrate, rawProps) {
+  const props = JSON.parse(JSON.stringify(rawProps));
+  return {
+    hydrate,
     html: renderIsland(name, props),
-    ...(island.hydrate ? { props } : {}),
+    ...(hydrate ? { props } : {}),
   };
+}
+
+for (const [name, island] of Object.entries(defineIslands(repoRoot))) {
+  if (island.routes) {
+    // One render per route; Flask picks the route from the URL.
+    const routes = {};
+    for (const [route, page] of Object.entries(island.routes)) {
+      routes[route] = {
+        title: page.title,
+        description: page.description,
+        ...renderEntry(name, page.hydrate ?? island.hydrate, page.props),
+      };
+    }
+    manifest.islands[name] = { routes };
+  } else {
+    manifest.islands[name] = renderEntry(name, island.hydrate, island.props);
+  }
 }
 
 writeFileSync(
@@ -124,7 +156,12 @@ writeFileSync(
 );
 rmSync(ssrDir, { recursive: true, force: true });
 
+const routeCount = Object.values(manifest.islands).reduce(
+  (n, island) => n + Object.keys(island.routes ?? {}).length,
+  0
+);
 console.log(
-  `Built ${Object.keys(manifest.islands).length} Svelte islands into ` +
-    path.relative(repoRoot, outDir)
+  `Built ${Object.keys(manifest.islands).length} Svelte islands` +
+    (routeCount ? ` (${routeCount} routes)` : "") +
+    ` into ${path.relative(repoRoot, outDir)}`
 );

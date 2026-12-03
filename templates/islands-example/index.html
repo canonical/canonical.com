@@ -1,42 +1,4 @@
-{% extends 'base_index.html' %}
-
-{#
-  Example of Svelte islands in a Jinja page. See static/js/islands/README.md.
-  Everything outside the three island() calls is ordinary Jinja and Vanilla.
-#}
-
-{% block title %}Svelte islands example{% endblock %}
-
-{% block meta_description %}
-  Example page: Svelte components rendered at build time and hydrated inside a Jinja page, with the meganav unchanged.
-{% endblock %}
-
-{# Root classes for pragma's tokens: context, density and colour mode. #}
-{% block html_attributes %} class="site comfortable light"{% endblock %}
-
-{% block extra_metatags %}
-  {# An example, not a page for search results. #}
-  <meta name="robots" content="noindex" />
-  {# Lets Vite copy the CSP nonce onto the preload links it creates. #}
-  <meta property="csp-nonce" nonce="{{ csp_nonce }}" />
-{% endblock %}
-
-{% block stylesheets %}
-  {# The usual site styles, with all of Vanilla inside @layer vanilla (static/sass/styles-islands.scss). #}
-  <link rel="stylesheet"
-        type="text/css"
-        media="screen"
-        href="{{ versioned_static('css/styles-islands.css') }}" />
-  {# Pragma's tokens, the Vanilla adapter and every island's CSS, built by Vite. #}
-  <link rel="stylesheet"
-        type="text/css"
-        media="screen"
-        href="{{ versioned_static('js/dist/islands/islands.css') }}" />
-{% endblock stylesheets %}
-
-{% block body_class %}
-  is-paper
-{% endblock body_class %}
+{% extends 'islands-example/_layout.html' %}
 
 {% block content %}
   <section class="p-section--hero">
@@ -46,7 +8,7 @@
       </div>
       <div class="col">
         <p>
-          The meganav, this text and the footer come from Jinja, as on every page. The three boxed parts below are Svelte components: they were rendered to HTML when the site was built, and Flask's <code>island()</code> helper placed them here. View the page source: their content is there before any JavaScript runs.
+          The meganav, this text and the footer come from Jinja, as on every page. The boxed parts below are Svelte components: they were rendered to HTML when the site was built, and Flask's <code>island()</code> helper placed them here. View the page source: their content is there before any JavaScript runs.
         </p>
       </div>
     </div>
@@ -75,6 +37,31 @@
   </section>
 
   <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Hydrated island · pragma components</p>
+        <p>
+          Components from <code>@canonical/svelte-ds-global</code>: Badge and Breadcrumbs, which are stable, and Announcement and Modal, which are still in progress. Inside the box, pragma styles everything and Vanilla is switched off.
+        </p>
+      </div>
+      <div class="col">{{ island("pragma-showcase") }}</div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">An island with subroutes</p>
+      </div>
+      <div class="col">
+        <p>
+          <a href="/islands-example/products">Products by category</a> is one island with a page per meganav section, such as <a href="/islands-example/products/kubernetes">Kubernetes</a>. Flask serves each route at its own URL, and the build rendered the island once for each.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
     <div class="row--50-50">
       <div class="col">
         <h2>How this page works</h2>
@@ -88,7 +75,7 @@
             <strong>Request.</strong> Flask's <code>island()</code> helper (<code>webapp/islands.py</code>) puts that HTML in the page. Nothing renders Svelte at request time.
           </li>
           <li class="p-list__item">
-            <strong>Browser.</strong> One module script, carrying the page's CSP nonce, hydrates the finder and the tray. The summary ships no JavaScript.
+            <strong>Browser.</strong> One module script, carrying the page's CSP nonce, hydrates the finder, the tray and the pragma showcase. The summary ships no JavaScript.
           </li>
           <li class="p-list__item">
             <strong>Styles.</strong> This page loads the site stylesheet with Vanilla inside a cascade layer, plus pragma's CSS through <code>@canonical/styles-vanilla-adapter</code>. Other pages are unchanged.
