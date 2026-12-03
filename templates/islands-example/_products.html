@@ -1,0 +1,30 @@
+{% extends 'islands-example/_layout.html' %}
+
+{% block title %}{{ route.title }} | Svelte islands example{% endblock %}
+
+{% block meta_description %}{{ route.description }}{% endblock %}
+
+{% block content %}
+  <section class="p-section--hero">
+    <div class="row--50-50">
+      <div class="col">
+        <h1>{{ route.title }}</h1>
+      </div>
+      <div class="col">
+        <p>{{ route.description }}</p>
+        <p class="u-text--muted">
+          One island, rendered once per route at build time. Each route is a real page that Flask serves at its own URL, so links between them are ordinary links.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-12">{{ island("product-directory", category) }}</div>
+    </div>
+  </section>
+  {% if route.hydrate and island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}

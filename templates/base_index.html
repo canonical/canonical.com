@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr"{% block html_attributes %}{% endblock %}>
 
   <head>
     <meta charset="UTF-8" />
@@ -149,7 +149,9 @@
           <script src="https://assets.ubuntu.com/v1/703e23c9-lazysizes+noscript+native-loading.5.1.2.min.js"
                   defer nonce="{{ csp_nonce }}"></script>
 
-          <link rel="stylesheet" type="text/css" media="screen" href="{{ versioned_static("css/styles.css") }}" />
+          {% block stylesheets %}
+            <link rel="stylesheet" type="text/css" media="screen" href="{{ versioned_static("css/styles.css") }}" />
+          {% endblock stylesheets %}
         </head>
 
         <body class=" 

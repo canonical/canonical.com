@@ -1,0 +1,92 @@
+{% extends 'islands-example/_layout.html' %}
+
+{% block content %}
+  <section class="p-section--hero">
+    <div class="row--50-50">
+      <div class="col">
+        <h1>Svelte islands in a Jinja page</h1>
+      </div>
+      <div class="col">
+        <p>
+          The meganav, this text and the footer come from Jinja, as on every page. The boxed parts below are Svelte components: they were rendered to HTML when the site was built, and Flask's <code>island()</code> helper placed them here. View the page source: their content is there before any JavaScript runs.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-12">
+        <p class="p-text--small-caps">Static island · no JavaScript</p>
+        {{ island("product-summary") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-9 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island</p>
+        {{ island("product-finder") }}
+      </div>
+      <div class="col-3 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island · shares a store with the finder</p>
+        {{ island("compare-tray") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Hydrated island · pragma components</p>
+        <p>
+          Components from <code>@canonical/svelte-ds-global</code>: Badge and Breadcrumbs, which are stable, and Announcement and Modal, which are still in progress. Inside the box, pragma styles everything and Vanilla is switched off.
+        </p>
+      </div>
+      <div class="col">{{ island("pragma-showcase") }}</div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">An island with subroutes</p>
+      </div>
+      <div class="col">
+        <p>
+          <a href="/islands-example/products">Products by category</a> is one island with a page per meganav section, such as <a href="/islands-example/products/kubernetes">Kubernetes</a>. Flask serves each route at its own URL, and the build rendered the island once for each.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--50-50">
+      <div class="col">
+        <h2>How this page works</h2>
+      </div>
+      <div class="col">
+        <ul class="p-list--divided">
+          <li class="p-list__item">
+            <strong>Build.</strong> <code>yarn build-islands</code> renders each island to HTML with props built from <code>navigation.yaml</code>, the file the meganav comes from. Source: <code>static/js/islands/</code>.
+          </li>
+          <li class="p-list__item">
+            <strong>Request.</strong> Flask's <code>island()</code> helper (<code>webapp/islands.py</code>) puts that HTML in the page. Nothing renders Svelte at request time.
+          </li>
+          <li class="p-list__item">
+            <strong>Browser.</strong> One module script, carrying the page's CSP nonce, hydrates the finder, the tray and the pragma showcase. The summary ships no JavaScript.
+          </li>
+          <li class="p-list__item">
+            <strong>Styles.</strong> This page loads the site stylesheet with Vanilla inside a cascade layer, plus pragma's CSS through <code>@canonical/styles-vanilla-adapter</code>. Other pages are unchanged.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
+  {% if island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}
