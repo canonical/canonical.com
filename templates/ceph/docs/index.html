@@ -1,0 +1,196 @@
+{% extends "base_index.html" %}
+
+{% from "_macros/vf_hero.jinja" import vf_hero %}
+{% from "_macros/vf_tiered-list.jinja" import vf_tiered_list %}
+{% from "_macros/vf_equal-heights.jinja" import vf_equal_heights %}
+{% from "_macros/vf_resources.jinja" import vf_resources %}
+
+{% block title %}Ceph documentation{% endblock %}
+
+{% block meta_description %}
+  Learn how to deploy, operate, and scale Ceph with Canonical's MicroCeph and Charmed Ceph deployment options.
+{% endblock %}
+
+{% block body_class %}is-paper{% endblock %}
+
+{% block content %}
+  {% call(slot) vf_hero(
+    title_text="Canonical Ceph documentation",
+    layout="50/50",
+    is_split_on_medium=true,
+    blocks=[
+      {
+        "type": "description",
+        "item": {
+          "type": "text",
+          "content": "Canonical Ceph offers deployment options tailored for different enterprise needs. Explore and learn how to deploy, operate, and scale Ceph clusters based on your infrastructure."
+        }
+      },
+      {
+        "type": "cta-block",
+        "item": {
+          "primary": {
+            "content_html": "Get started",
+            "attrs": {
+              "href": "#ceph-deployment-options"
+            }
+          }
+        }
+      }
+    ]
+  ) -%}
+  {%- endcall %}
+
+  <div id="ceph-deployment-options">
+    {%- call(slot) vf_tiered_list(
+      is_description_full_width_on_desktop=false,
+      is_list_full_width_on_tablet=false
+    ) -%}
+      {%- if slot == "title" -%}
+        <h2>MicroCeph</h2>
+      {%- endif -%}
+      {%- if slot == "description" -%}
+        <p>
+          The primary foundation for modern Canonical Ceph deployments.
+          Delivered both as a snap package and as a Juju charm.
+        </p>
+        <p>
+          MicroCeph is delivered as a lightweight snap package containing all
+          dependencies, and provides isolation from the underlying host OS,
+          along with automated disk provisioning, minimal overhead, and
+          simplified cluster management.
+        </p>
+        <p>
+          The MicroCeph Charm bridges MicroCeph and Juju orchestration,
+          offering model-driven operations and managing MicroCeph via standard
+          Juju commands.
+        </p>
+      {%- endif -%}
+      {%- if slot == "cta" -%}
+        <a class="p-button" href="/ceph/docs/microceph">
+          Read the MicroCeph documentation
+        </a>
+      {%- endif -%}
+    {%- endcall -%}
+
+    {%- call(slot) vf_tiered_list(
+      is_description_full_width_on_desktop=false,
+      is_list_full_width_on_tablet=false
+    ) -%}
+      {%- if slot == "title" -%}
+        <h2>Charmed Ceph</h2>
+      {%- endif -%}
+      {%- if slot == "description" -%}
+        <p>
+          Traditional full-scale deployment option for private cloud
+          infrastructure, offering full lifecycle automation via Juju and
+          machine charms, as well as integration with other Juju-managed
+          infrastructure.
+        </p>
+      {%- endif -%}
+      {%- if slot == "cta" -%}
+        <a class="p-button" href="/ceph/docs/charmed-ceph">
+          Read the Charmed Ceph documentation
+        </a>
+      {%- endif -%}
+    {%- endcall -%}
+  </div>
+
+  {% call(slot) vf_equal_heights(
+    title_text="Documentation highlights",
+    items=[
+      {
+        "title_text": "MicroCeph snap tutorial",
+        "description_html": "<p>Learn how MicroCeph works by deploying a running cluster from a snap package, and consuming the cluster storage.</p>",
+        "cta_html": "<a href='/ceph/docs/microceph/stable/snap/tutorial/get-started/'>Start MicroCeph snap tutorial&nbsp;&rsaquo;</a>"
+      },
+      {
+        "title_text": "MicroCeph charm tutorial",
+        "description_html": "<p>Learn about the MicroCeph charm by deploying and orchestrating a cluster using Juju and charms.</p>",
+        "cta_html": "<a href='/ceph/docs/microceph/stable/charm/tutorial/get-started/'>Start MicroCeph charm tutorial&nbsp;&rsaquo;</a>"
+      },
+      {
+        "title_text": "Single-node deployment",
+        "description_html": "<p>Set up and configure MicroCeph on a single machine or development environment.</p>",
+        "cta_html": "<a href='/ceph/docs/microceph/stable/snap/how-to/single-node/'>Read single-node guide&nbsp;&rsaquo;</a>"
+      },
+      {
+        "title_text": "Multi-node deployment",
+        "description_html": "<p>Scale out your MicroCeph cluster across multiple nodes for production-ready storage deployments.</p>",
+        "cta_html": "<a href='/ceph/docs/microceph/stable/snap/how-to/multi-node/'>Read multi-node guide&nbsp;&rsaquo;</a>"
+      }
+    ]
+  ) -%}
+    {%- if slot == "description" -%}
+      <p>
+        Explore essential tutorials and guides to get a better idea of how to
+        get started with your Canonical Ceph deployment.
+      </p>
+    {%- endif -%}
+  {%- endcall %}
+
+  {% call(slot) vf_resources(
+    title={
+      "text": "Learn more about Canonical Ceph"
+    },
+    blocks=[
+      {
+        "type": "resources",
+        "render_images": false,
+        "render_categories": false,
+        "categories": [
+          {
+            "title": "",
+            "items": [
+              {
+                "title": {
+                  "text": "Canonical Ceph for Enterprise",
+                  "link_attrs": {
+                    "href": "/ceph"
+                  }
+                },
+                "description": {
+                  "text": "A single Ceph cluster can address block, file, and object storage needs, all while complementing proprietary and public cloud solutions."
+                }
+              },
+              {
+                "title": {
+                  "text": "Cloud storage cost optimization",
+                  "link_attrs": {
+                    "href": "https://ubuntu.com/engage/cloud-adjacent-storage"
+                  }
+                },
+                "description": {
+                  "text": "Calculating the total cost of ownership of cloud storage isn't straightforward, as pricing includes capacity and data usage. This webinar explains the economics of cloud-adjacent storage."
+                }
+              },
+              {
+                "title": {
+                  "text": "Introduction to cloud-native storage",
+                  "link_attrs": {
+                    "href": "https://ubuntu.com/engage/introduction-to-cloud-native-storage"
+                  }
+                },
+                "description": {
+                  "text": "Moving away from hosted container solutions? Storage is a critical part of the equation. Learn how to align dynamic cloud-native application delivery with persistent storage."
+                }
+              },
+              {
+                "title": {
+                  "text": "AI storage with Ceph",
+                  "link_attrs": {
+                    "href": "https://ubuntu.com/engage/ai-storage-with-ceph"
+                  }
+                },
+                "description": {
+                  "text": "Discover how AI impacts storage systems and what it means for your business. Explore insights into storage economics, scale-out storage architecture, and AI application improvements."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  ) -%}
+  {%- endcall %}
+{% endblock %}
