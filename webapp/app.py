@@ -77,6 +77,7 @@ from webapp.careers import (
 from webapp.greenhouse import Greenhouse, HarvestV3
 from webapp.handlers import init_handlers
 from webapp import llms
+from webapp.blog_sitemap import build_blog_sitemap
 from webapp.navigation import (
     build_navigation,
     get_current_page_bubble,
@@ -848,52 +849,6 @@ app.add_url_rule("/partners/sitemap.xml", view_func=partners_sitemap)
 
 
 # Blog
-class BlogView(flask.views.View):
-    def __init__(self, blog_views):
-        self.blog_views = blog_views
-
-
-class BlogSitemapIndex(BlogView):
-    def dispatch_request(self):
-        with get_requests_session() as session:
-            response = session.get(
-                "https://admin.insights.ubuntu.com/sitemap_index.xml",
-                timeout=15,
-            )
-
-            xml = response.text.replace(
-                "https://admin.insights.ubuntu.com/",
-                "https://canonical.com/blog/sitemap/",
-            )
-            xml = re.sub(r"<\?xml-stylesheet.*\?>", "", xml)
-
-            response = flask.make_response(xml)
-            response.headers["Content-Type"] = "application/xml"
-            return response
-
-
-class BlogSitemapPage(BlogView):
-    def dispatch_request(self, slug):
-        with get_requests_session() as session:
-            response = session.get(
-                f"https://admin.insights.ubuntu.com/{slug}.xml",
-                timeout=15,
-            )
-
-            if response.status_code == 404:
-                return flask.abort(404)
-
-            xml = response.text.replace(
-                "https://admin.insights.ubuntu.com/",
-                "https://canonical.com/blog/",
-            )
-            xml = re.sub(r"<\?xml-stylesheet.*\?>", "", xml)
-
-            response = flask.make_response(xml)
-            response.headers["Content-Type"] = "application/xml"
-            return response
-
-
 blog_views = BlogViews(
     api=BlogAPI(session=get_requests_session()),
     category_ids=[4878],
@@ -902,11 +857,7 @@ blog_views = BlogViews(
 
 app.add_url_rule(
     "/blog/sitemap.xml",
-    view_func=BlogSitemapIndex.as_view("sitemap", blog_views=blog_views),
-)
-app.add_url_rule(
-    "/blog/sitemap/<regex('.+'):slug>.xml",
-    view_func=BlogSitemapPage.as_view("sitemap_page", blog_views=blog_views),
+    view_func=build_blog_sitemap(blog_views, "https://canonical.com"),
 )
 
 latest_news_blog_views = BlogViews(
@@ -1337,28 +1288,21 @@ maas_blog_api = BlogAPI(
     thumbnail_width=354,
     thumbnail_height=199,
 )
-maas_blog = build_blueprint(
-    BlogViews(
-        api=maas_blog_api,
-        blog_title="MAAS Blog",
-        tag_ids=[1304],
-        category_ids=[4878],
-    ),
+maas_blog_views = BlogViews(
+    api=maas_blog_api,
+    blog_title="MAAS Blog",
+    tag_ids=[1304],
+    category_ids=[4878],
 )
+maas_blog = build_blueprint(maas_blog_views)
 
 app.register_blueprint(maas_blog, url_prefix=MAAS_BLOG_URL, name="maas_blog")
 
 app.add_url_rule(
     "/maas/blog/sitemap.xml",
-    view_func=BlogSitemapIndex.as_view(
-        "maas_blog_sitemap", blog_views=maas_blog
-    ),
-)
-
-app.add_url_rule(
-    "/maas/blog/sitemap/<regex('.+'):slug>.xml",
-    view_func=BlogSitemapPage.as_view(
-        "maas_blog_sitemap_page", blog_views=maas_blog
+    endpoint="maas_blog_sitemap",
+    view_func=build_blog_sitemap(
+        maas_blog_views, "https://canonical.com", MAAS_BLOG_URL
     ),
 )
 
