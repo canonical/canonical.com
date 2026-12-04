@@ -250,7 +250,7 @@ You can add different levels of technical support on top of your Infra-only or f
 
       1. Support can only be provided for [environments](#def-environment) with at least three infra nodes and nine storage nodes for eligible Charmed Ceph releases or 3 Ceph nodes for eligible MicroCeph releases
 
-      2. The [version of Ceph](https://ubuntu.com/ceph/docs/supported-ceph-versions) initially included in the release of an LTS version of Ubuntu is supported for the entire lifecycle of that Ubuntu version
+      2. The [version of Ceph](/ceph/docs/charmed-ceph/supported-ceph-versions) initially included in the release of an LTS version of Ubuntu is supported for the entire lifecycle of that Ubuntu version
 
       3. Updated releases of Ceph are made available in the Ubuntu Cloud Archive after an LTS version is released. Each Ceph release in the Ubuntu Cloud Archive is supported on an Ubuntu LTS version for a minimum of 18 months from the [release date](#def-release-date) of the Ubuntu version that included the applicable Ceph version
 
