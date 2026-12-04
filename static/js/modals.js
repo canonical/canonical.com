@@ -242,8 +242,10 @@ function validateCheckbox(event, fieldsetId) {
 }
 
 function getCustomFields(event) {
+  /** @type {HTMLFormElement} */
+  const form = event.currentTarget;
   var message = "";
-  var formFields = document.querySelectorAll(".js-formfield");
+  var formFields = form.querySelectorAll(".js-formfield");
 
   formFields.forEach(function (formField) {
     // Only include form fields in the message payload that have the class js-formfield
@@ -335,7 +337,7 @@ function getCustomFields(event) {
     message += "\r\n\r\n";
   });
 
-  const radioFieldsets = document.querySelectorAll(".js-remove-radio-names");
+  const radioFieldsets = form.querySelectorAll(".js-remove-radio-names");
   if (radioFieldsets.length > 0) {
     radioFieldsets.forEach((radioFieldset) => {
       const radioInputs = radioFieldset.querySelectorAll("input[type='radio']");
@@ -345,9 +347,7 @@ function getCustomFields(event) {
     });
   }
 
-  const checkboxFieldsets = document.querySelectorAll(
-    ".js-remove-checkbox-names"
-  );
+  const checkboxFieldsets = form.querySelectorAll(".js-remove-checkbox-names");
   if (checkboxFieldsets.length > 0) {
     checkboxFieldsets.forEach((checkboxFieldset) => {
       const checkboxInputs = checkboxFieldset.querySelectorAll(
@@ -360,7 +360,7 @@ function getCustomFields(event) {
   }
 
   /** @type {HTMLTextAreaElement} */
-  const textarea = document.getElementById("Comments_from_lead__c");
+  const textarea = form.querySelector("#Comments_from_lead__c");
   textarea.value = message;
 }
 
