@@ -598,7 +598,10 @@ def init_handlers(app):
         )
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
-        if get_flask_env("FLASK_ENV", "production") != "production":
+        if (
+            get_flask_env("FLASK_ENV", "production") != "production"
+            and "X-Robots-Tag" not in response.headers
+        ):
             response.headers["X-Robots-Tag"] = "none"
         return response
 

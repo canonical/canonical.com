@@ -447,6 +447,16 @@ class TestCaseStudyPreviewRobots(unittest.TestCase):
             response = app.process_response(app.make_response("ok"))
             self.assertNotIn("X-Robots-Tag", response.headers)
 
+    @patch("webapp.handlers.get_flask_env", return_value="staging")
+    def test_preview_header_is_preserved_in_non_production(self, _):
+        with app.test_request_context("/case-study/esa?preview"):
+            response = app.process_response(app.make_response("ok"))
+            self.assertEqual(response.headers["X-Robots-Tag"], "noindex")
+
+        with app.test_request_context("/case-study/esa"):
+            response = app.process_response(app.make_response("ok"))
+            self.assertEqual(response.headers["X-Robots-Tag"], "none")
+
 
 if __name__ == "__main__":
     unittest.main()
