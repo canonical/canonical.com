@@ -1,15 +1,11 @@
 {% extends 'islands-example/_layout.html' %}
+{% from "_macros/vf_basic-section.jinja" import vf_basic_section %}
 
 {% block content %}
   <section class="p-section--hero">
     <div class="row--50-50">
       <div class="col">
         <h1>Svelte islands in a Jinja page</h1>
-      </div>
-      <div class="col">
-        <p>
-          The meganav, this text and the footer come from Jinja, as on every page. The boxed parts below are Svelte components: they were rendered to HTML when the site was built, and Flask's <code>island()</code> helper placed them here. View the page source: their content is there before any JavaScript runs.
-        </p>
       </div>
     </div>
   </section>
@@ -61,29 +57,127 @@
     </div>
   </section>
 
-  <section class="p-section">
-    <div class="row--50-50">
-      <div class="col">
-        <h2>How this page works</h2>
-      </div>
-      <div class="col">
-        <ul class="p-list--divided">
-          <li class="p-list__item">
-            <strong>Build.</strong> <code>yarn build-islands</code> renders each island to HTML with props built from <code>navigation.yaml</code>, the file the meganav comes from. Source: <code>static/js/islands/</code>.
-          </li>
-          <li class="p-list__item">
-            <strong>Request.</strong> Flask's <code>island()</code> helper (<code>webapp/islands.py</code>) puts that HTML in the page. Nothing renders Svelte at request time.
-          </li>
-          <li class="p-list__item">
-            <strong>Browser.</strong> One module script, carrying the page's CSP nonce, hydrates the finder, the tray and the pragma showcase. The summary ships no JavaScript.
-          </li>
-          <li class="p-list__item">
-            <strong>Styles.</strong> This page loads the site stylesheet with Vanilla inside a cascade layer, plus pragma's CSS through <code>@canonical/styles-vanilla-adapter</code>. Other pages are unchanged.
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
+  {{ vf_basic_section(
+  label_text="Product Overview",
+  title={"text": "Ubuntu Server"},
+  subtitle={"text": "The world's most popular Linux server platform, now with enhanced security and performance features."},
+  items=[
+    {
+      "type": "description",
+      "item": {
+        "type": "html",
+        "content": "
+          <p>
+            Ubuntu Server provides the best value scale-out performance available.
+            It includes everything you need to deploy and operate OpenStack, Kubernetes, and a wide range of workloads.
+          </p>
+        "
+      }
+    },
+    {
+      "type": "image",
+      "item": {
+        "aspect_ratio": "16-9",
+        "caption_html": "Ubuntu Server running in production environment",
+        "attrs": {
+          "src": "https://assets.ubuntu.com/v1/9b4c074f-Kernelt%20industries-80-short.png",
+          "class": "another-classname",
+          "alt": "Ubuntu Server dashboard"
+        }
+      }
+    },
+    {
+      "type": "list",
+      "item": {
+        "list_items": [
+          {
+            "list_item_type": "tick",
+            "content": "Enhanced security with AppArmor and live kernel patching"
+          },
+          {
+            "list_item_type": "tick",
+            "content": "Optimized performance for cloud and container workloads"
+          },
+          {
+            "list_item_type": "tick",
+            "content": "10-year long term support with regular security updates"
+          }
+        ]
+      }
+    },
+    {
+      "type": "code-block",
+      "item": {
+        "content": '
+          # Install Ubuntu Server
+          sudo apt update
+          sudo apt install ubuntu-server
+          
+          # Enable security features
+          sudo ufw enable
+          sudo ufw default deny incoming
+        '
+      }
+    },
+    {
+      "type": "logo-block",
+      "item": {
+        "logos": [
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/38fdfd23-Dell-logo.png",
+              "alt": "Dell Technologies"
+            }
+          },
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/cd5f636a-hp-logo.png",
+              "alt": "Hewlett Packard"
+            }
+          },
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/f90702cd-lenovo-logo.png",
+              "alt": "Lenovo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "cta-block",
+      "item": {
+        "primary": {
+          "content_html": "Download Ubuntu Server",
+          "attrs": {
+            "href": "#"
+          }
+        },
+        "secondaries": [
+          {
+            "content_html": "View Documentation",
+            "attrs": {
+              "href": "#"
+            }
+          },
+          {
+            "content_html": "Contact Sales",
+            "attrs": {
+              "href": "#"
+            }
+          }
+        ],
+        "link": {
+          "content_html": "Learn more about Ubuntu Server ›",
+          "attrs": {
+            "href": "#"
+          }
+        }
+      }
+    }
+  ],
+  attrs= {"id": "mixed-content-section"}
+) }}
 
   {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
   {% if island_loader() %}
