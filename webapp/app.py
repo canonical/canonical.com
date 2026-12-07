@@ -1623,6 +1623,16 @@ app.add_url_rule(
 )
 
 
+@app.after_request
+def noindex_case_study_previews(response):
+    if "preview" in flask.request.args and (
+        flask.request.path == case_study_path
+        or flask.request.path.startswith(f"{case_study_path}/")
+    ):
+        response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
 events_path = "/events"
 app.add_url_rule(events_path, view_func=build_events_index(engage_pages))
 

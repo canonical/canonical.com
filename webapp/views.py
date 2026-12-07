@@ -14,6 +14,14 @@ from geopy.distance import geodesic
 from cachetools import TTLCache, cached
 import re
 
+from webapp.case_studies import (
+    filter_case_studies,
+    get_case_study_tags,
+    get_static_case_studies,
+    merge_case_studies,
+)
+from webapp.utils.constants import CACHE_TTL
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,6 +47,43 @@ def json_asset_query(file_name):
 
 # Case studies
 def build_case_study_index(engage_docs):
+    @cached(cache=TTLCache(maxsize=1, ttl=CACHE_TTL))
+    def legacy_case_studies():
+        discourse_case_studies = []
+        batch_size = 1000
+        batch_offset = 0
+        total = 1
+        while batch_offset < total:
+            batch, _, _, total = engage_docs.get_index(
+                batch_size,
+                batch_offset,
+                key="type",
+                value="case study",
+            )
+            discourse_case_studies.extend(batch)
+            if not batch:
+                break
+            batch_offset += batch_size
+
+        fields = (
+            "topic_name",
+            "path",
+            "subtitle",
+            "tags",
+            "meta_image",
+            "language",
+            "active",
+            "created",
+        )
+        return [
+            {key: entry[key] for key in fields if key in entry}
+            for entry in discourse_case_studies
+        ]
+
+    @cached(cache=TTLCache(maxsize=1, ttl=CACHE_TTL))
+    def legacy_tags():
+        return engage_docs.get_engage_pages_tags()
+
     def case_study_index():
         page = flask.request.args.get("page", default=1, type=int)
         preview = flask.request.args.get("preview")
@@ -47,40 +92,27 @@ def build_case_study_index(engage_docs):
         limit = 21
         offset = (page - 1) * limit
 
-        if tag or language:
-            (
-                metadata,
-                count,
-                active_count,
-                current_total,
-            ) = engage_docs.get_index(
-                limit,
-                offset,
-                tag_value=tag,
-                key="type",
-                value="case study",
-                second_key="language",
-                second_value=language,
-            )
-        else:
-            (
-                metadata,
-                count,
-                active_count,
-                current_total,
-            ) = engage_docs.get_index(
-                limit, offset, key="type", value="case study"
-            )
+        static_case_studies = get_static_case_studies()
+        all_case_studies = merge_case_studies(
+            static_case_studies, legacy_case_studies()
+        )
+        filtered_case_studies = filter_case_studies(
+            all_case_studies, language=language, tag=tag
+        )
+        current_total = len(filtered_case_studies)
         total_pages = math.ceil(current_total / limit)
+        metadata = [
+            dict(entry)
+            for entry in filtered_case_studies[offset : offset + limit]
+        ]
 
         for case_study in metadata:
             path = case_study["path"]
             if path.startswith("/engage"):
                 case_study["path"] = "https://ubuntu.com" + path
 
-        tags = engage_docs.get_engage_pages_tags()
-        # strip whitespace, remove dupes and order alphabetically
-        processed_tags = sorted({tag.strip() for tag in tags if tag.strip()})
+        tags = legacy_tags()
+        processed_tags = get_case_study_tags(static_case_studies, tags)
 
         return flask.render_template(
             "case-study/index.html",
