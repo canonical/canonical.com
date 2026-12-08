@@ -30,19 +30,19 @@
           
           <title>{% block title %}Trusted open source for enterprises{% endblock %} | Canonical</title>
           {% if self.title() %}
-            <meta name="twitter:title" content="{{ self.title() }} | Canonical" />
-            <meta property="og:title" content="{{ self.title() }} | Canonical" />
+            <meta name="twitter:title" content="{{ self.title() | striptags }} | Canonical" />
+            <meta property="og:title" content="{{ self.title() | striptags }} | Canonical" />
           {% endif %}
           {% if self.meta_description() %}
-            <meta name="twitter:description" content="{{ self.meta_description() }}" />
-            <meta property="og:description" content="{{ self.meta_description() }}" />
+            <meta name="twitter:description" content="{{ self.meta_description() | striptags }}" />
+            <meta property="og:description" content="{{ self.meta_description() | striptags }}" />
           {% endif %}
 
           {# Define the required meta_keywords block #}
           <!-- Meta keywords: {% block meta_keywords %}{% endblock %} -->
           {% if self.meta_keywords() %}
             <!-- added for internal helps -->
-            <meta name="keywords" content="{{ self.meta_keywords() }}" />
+            <meta name="keywords" content="{{ self.meta_keywords() | striptags }}" />
           {% endif %}
 
           {# Define the required meta_image block #}
