@@ -2,7 +2,7 @@ import unittest
 from html.parser import HTMLParser
 from unittest.mock import patch
 
-from webapp.app import app, unescape_html
+from webapp.app import app, blog_views, unescape_html
 
 # The WordPress REST API returns term names already entity-encoded
 WP_TAG_NAME = "security &amp; compliance"
@@ -79,7 +79,7 @@ class TestBlogTagEscaping(unittest.TestCase):
             "title": "Blog",
             "tag": {"id": 1, "name": tag_name, "slug": "test-tag"},
         }
-        with patch("webapp.app.blog_views.get_tag", return_value=context):
+        with patch.object(type(blog_views), "get_tag", return_value=context):
             response = self.client.get("/blog/tag/test-tag")
         self.assertEqual(response.status_code, 200)
         return response
@@ -139,7 +139,9 @@ class TestBlogArticleTagChips(unittest.TestCase):
             "tags": [{"id": 1, "name": WP_TAG_NAME, "slug": "test-tag"}],
             "related_articles": [],
         }
-        with patch("webapp.app.blog_views.get_article", return_value=context):
+        with patch.object(
+            type(blog_views), "get_article", return_value=context
+        ):
             response = self.client.get("/blog/test-article")
 
         self.assertEqual(response.status_code, 200)
