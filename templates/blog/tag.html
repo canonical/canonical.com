@@ -2,7 +2,7 @@
 
 {% from "_macros/vf_hero.jinja" import vf_hero %}
 
-{% block title %}Blog posts tagged "{{ tag.name }}"{% endblock %}
+{% block title %}Blog posts tagged "{{ tag.name | unescape_html }}"{% endblock %}
 
 {% block body_class %}
   is-paper
@@ -11,7 +11,7 @@
 {% block content %}
 
   {% call(slot) vf_hero(
-    title_text='Blog posts tagged "' ~ tag.name ~ '"',
+    title_text=('Blog posts tagged "' ~ tag.name | unescape_html ~ '"') | e,
     layout='25/75',
     display_blank_signpost_image_space=True,
     ) -%}

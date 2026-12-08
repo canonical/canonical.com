@@ -3,6 +3,7 @@ import calendar
 import datetime
 import gzip
 import hashlib
+import html
 import json
 import logging
 import os
@@ -1168,6 +1169,17 @@ def get_secondary_nav_path(path):
 @app.template_filter()
 def slug(text):
     return slugify(text)
+
+
+@app.template_filter()
+def unescape_html(text):
+    """Decode HTML entities so Jinja's autoescape encodes them once.
+
+    The WordPress REST API returns term names already entity-encoded
+    (e.g. "security &amp; compliance"), which autoescape would
+    otherwise turn into "&amp;amp;".
+    """
+    return html.unescape(text or "")
 
 
 @app.template_filter()
