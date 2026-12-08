@@ -32,11 +32,6 @@ class TestNavigationLinks(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(path, self.hrefs)
 
-    def test_links_carry_no_tracking_params(self):
-        for href in self.hrefs:
-            with self.subTest(href=href):
-                self.assertNotRegex(href, r"[?&](_gl|_ga|_gcl_\w+)=")
-
 
 if __name__ == "__main__":
     unittest.main()

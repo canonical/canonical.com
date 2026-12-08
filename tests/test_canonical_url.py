@@ -68,6 +68,10 @@ class TestCanonicalUrl(unittest.TestCase):
                 "/case-study?page=2",
                 "https://canonical.com/case-study?page=2",
             ),
+            (
+                "/case-study?tag=abc",
+                "https://canonical.com/case-study?tag=abc",
+            ),
         ):
             with self.subTest(path=path):
                 self.assertEqual(canonical_for(path), expected)
