@@ -1,6 +1,7 @@
 # Standard library
 import flask
 import requests
+import sentry_sdk
 import math
 import datetime
 import yaml
@@ -28,10 +29,10 @@ def json_asset_query(file_name):
         )
         json = response.json()
     except requests.exceptions.Timeout:
-        flask.current_app.extensions["sentry"].captureException()
+        sentry_sdk.capture_exception()
         return flask.jsonify({"error": "Asset request timed out"}), 504
     except requests.HTTPError:
-        flask.current_app.extensions["sentry"].captureException()
+        sentry_sdk.capture_exception()
         return flask.jsonify({"error": "Asset not found"}), 404
 
     return flask.jsonify(json)

@@ -39,7 +39,6 @@ from canonicalwebteam.discourse import (
 )
 from canonicalwebteam.flask_base.app import FlaskBase
 from canonicalwebteam.flask_base.env import get_flask_env
-from webapp.trailing_slash import use_permanent_trailing_slash_redirect
 from canonicalwebteam.form_generator import FormGenerator
 from canonicalwebteam.search import build_search_view
 from canonicalwebteam.templatefinder import TemplateFinder
@@ -126,9 +125,8 @@ app = FlaskBase(
     static_folder="../static",
     template_404="404.html",
     template_500="500.html",
+    permanent_trailing_slash=True,
 )
-
-use_permanent_trailing_slash_redirect(app)
 
 # Markdown endpoint for LLM/crawler optimization
 # Serves any page as Markdown via ?format=md query parameter
