@@ -5,11 +5,11 @@ Routed from webapp/app.py.
 
 from pathlib import Path
 
-import canonicalwebteam.directory_parser as directory_parser
 import flask
 from canonicalwebteam.directory_parser import app as directory_parser_app
 
 from webapp.careers import DEPARTMENT_LIST
+from webapp.sitemap_filter import scan_sitemap_tree
 from webapp.views import (
     get_file_last_modified,
     get_parent_last_modified,
@@ -113,7 +113,7 @@ def careers_sitemap(greenhouse):
 
 
 def partners_sitemap():
-    tree = directory_parser.scan_directory(str(TEMPLATES_DIR))
+    tree = scan_sitemap_tree(str(TEMPLATES_DIR))
     partners_tree = _find_subtree(tree, "/partners") or {
         "name": "/partners",
         "children": [],
