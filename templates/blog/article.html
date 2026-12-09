@@ -189,7 +189,9 @@
         }
       } %}
       {% if article.image and article.image.source_url %}
+        {# djlint:off T039 #}
         {% set _ = blog_article.update({"image": {"attrs": {"src": article.image.source_url, "alt": ""}}}) %}
+        {# djlint:on #}
       {% endif %}
       {% set _ = blog_articles.append(blog_article) %}
     {% endfor %}
