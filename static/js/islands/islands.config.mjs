@@ -6,6 +6,13 @@
 //
 // `hydrate: false` islands are rendered to HTML only and ship no JavaScript.
 //
+// `territory` says which design system owns the island's root (default
+// "pragma"). A "pragma" island's root is `.ds`, where pragma's styles apply
+// and the Vanilla adapter switches Vanilla off. A "vanilla" island's root is a
+// plain element, so Vanilla markup (and the components in ./vanilla, compiled
+// from Vanilla's macros) is styled by Vanilla. Pragma components still work
+// inside it: each one's root carries `.ds`, so it brings its own territory.
+//
 // An island with `routes` is rendered once per route, each with its own props,
 // title and description (and `hydrate`, if it differs from the island's).
 // Flask serves each route at its own URL: see islands_example_products() in
@@ -160,6 +167,11 @@ export function defineIslands(repoRoot) {
           { key: "islands-example", label: "Svelte islands example", current: true },
         ],
       },
+    },
+    "vanilla-showcase": {
+      hydrate: true,
+      territory: "vanilla",
+      props: { productCount: products.length },
     },
   };
 }

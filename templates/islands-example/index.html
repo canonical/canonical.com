@@ -179,6 +179,21 @@
   attrs= {"id": "mixed-content-section"}
 ) }}
 
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Hydrated island · Vanilla macros and pragma</p>
+      </div>
+      <div class="col">
+        <p>
+          The hero and the section below are the Vanilla macros <code>vf_hero</code> and <code>vf_basic_section</code>, compiled to Svelte components at build time. The section takes the same arguments as the Jinja call above. The badge and the reset dialog inside the hero are pragma components.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {{ island("vanilla-showcase") }}
+
   {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
   {% if island_loader() %}
     <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>

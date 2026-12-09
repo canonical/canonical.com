@@ -13,6 +13,10 @@ such as /islands-example/products/<category>. A view checks the route with
 ``islands.route(name, route)`` and the template places it with
 ``{{ island(name, route) }}``.
 
+An island's root is ``.ds``, pragma's territory, unless it was built with
+``territory: "vanilla"``: then the root is a plain ``<div>`` and Vanilla styles
+the island's markup. Pragma components inside it bring their own ``.ds``.
+
 See static/js/islands/README.md.
 """
 
@@ -98,12 +102,19 @@ class Islands:
                 name, props
             )
 
+        # Pragma's territory is `.ds`; a Vanilla island's root has no class,
+        # so the Vanilla adapter's boundary doesn't switch Vanilla off in it.
+        if entry.get("territory", "pragma") == "vanilla":
+            root = Markup("<div{}>")
+        else:
+            root = Markup('<div class="ds"{}>')
+
         # The HTML is this repo's own build output, rendered by Svelte, which
-        # escaped every value that came from props.
+        # escaped every value that came from props. The one exception is
+        # compiled Vanilla macros: like the Jinja originals, they insert their
+        # arguments as given, so those must be trusted (islands.config.mjs).
         return (
-            Markup('<div class="ds"{}>').format(attributes)
-            + Markup(entry["html"])
-            + Markup("</div>")
+            root.format(attributes) + Markup(entry["html"]) + Markup("</div>")
         )
 
     def route(self, name, route=""):
