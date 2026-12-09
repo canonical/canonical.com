@@ -35,6 +35,7 @@ from canonicalwebteam.discourse import (
     EngagePages,
     TutorialParser,
     Tutorials,
+    ResponseCache,
 )
 from canonicalwebteam.flask_base.app import FlaskBase
 from canonicalwebteam.flask_base.env import get_flask_env
@@ -49,6 +50,7 @@ from slugify import slugify
 
 # Local
 from canonicalwebteam.markdown_response import MarkdownResponse
+from webapp.announcement_bar import should_show_announcement_bar
 from webapp.views import (
     json_asset_query,
     build_case_study_index,
@@ -57,7 +59,7 @@ from webapp.views import (
     append_utms_cookie_to_ubuntu_links,
     build_knowledge_index,
     build_knowledge_category_index,
-    get_knowledge_sections,
+    google_ads_verification,
 )
 from webapp.application import application_bp
 from webapp.canonical_cla.views import (
@@ -67,8 +69,14 @@ from webapp.canonical_cla.views import (
     canonical_cla_api_launchpad_logout,
     canonical_cla_api_proxy,
 )
-from webapp.greenhouse import Greenhouse, Harvest
+from webapp.careers import (
+    DEPARTMENT_LIST,
+    group_by_department,
+    get_all_departments,
+)
+from webapp.greenhouse import Greenhouse, HarvestV3
 from webapp.handlers import init_handlers
+from webapp import llms
 from webapp.navigation import (
     build_navigation,
     get_current_page_bubble,
@@ -79,26 +87,32 @@ from webapp.openapi_parser import parse_openapi, read_yaml_from_url
 from webapp.partners import Partners
 from webapp.recaptcha import load_recaptcha_config, verify_recaptcha
 from webapp.requests_session import get_requests_session
+from webapp.sitemaps import (
+    index_sitemap,
+    home_sitemap,
+    careers_sitemap,
+    partners_sitemap,
+    knowledge_sitemap,
+)
 from webapp.utils.juju_doc_search import (
     DOMAIN_INFO,
     process_and_sort_results,
     search_all_docs,
 )
+from webapp import ubuntu_pro_description as _upsd
+from webapp.utils.constants import CACHE_TTL
 
 logger = logging.getLogger(__name__)
 
 # Sitemaps that are already generated and don't need to be updated.
 # Can be seen on /sitemap.xml
-DYNAMIC_SITEMAPS = [
-    "careers",
-    "partners",
-    "blog",
-    "knowledge",
-    "microk8s/docs",
-    "dqlite/docs",
-    "maas/docs",
-    "tests",
-]
+with open("dynamic-sitemaps.yaml") as sitemaps_file:
+    DYNAMIC_SITEMAPS = yaml.safe_load(sitemaps_file.read())
+
+# LLM-friendly site index (https://llmstxt.org/): templates/llms.txt (hand
+# written) plus curated extra links from llms.yaml. Built once at startup,
+# like the config above, rather than on every request.
+LLMS_TXT = llms.build_llms_txt("templates/llms.txt", "llms.yaml")
 
 
 # Web tribe websites custom search ID
@@ -116,10 +130,6 @@ app = FlaskBase(
 # Markdown endpoint for LLM/crawler optimization
 # Serves any page as Markdown via ?format=md query parameter
 MarkdownResponse(app)
-
-# Load env variables after the app is initialized
-CHARMHUB_DISCOURSE_API_KEY = os.getenv("CHARMHUB_DISCOURSE_API_KEY")
-CHARMHUB_DISCOURSE_API_USERNAME = os.getenv("CHARMHUB_DISCOURSE_API_USERNAME")
 
 RECAPTCHA_CONFIG = load_recaptcha_config()
 RECAPTCHA_SITE_KEY = RECAPTCHA_CONFIG.get("site_key")
@@ -142,16 +152,9 @@ loader = ChoiceLoader(
 
 # Loader supplied to jinja_loader overwrites default jinja_loader
 app.jinja_loader = loader
-
-charmhub_discourse_api = DiscourseAPI(
-    base_url="https://discourse.charmhub.io/",
-    session=get_requests_session(),
-    api_key=CHARMHUB_DISCOURSE_API_KEY,
-    api_username=CHARMHUB_DISCOURSE_API_USERNAME,
-    get_topics_query_id=2,
-)
 search_session = get_requests_session()
 discourse_session = get_requests_session()
+ubuntu_discourse_cache = ResponseCache(ttl=CACHE_TTL)
 
 app.register_blueprint(application_bp, url_prefix="/careers/application")
 
@@ -162,126 +165,65 @@ form_loader = FormGenerator(app, form_template_path)
 form_loader.load_forms()
 
 
-def _group_by_department(harvest, vacancies):
+CANONICAL_HOSTS = ("", "canonical.com", "www.canonical.com")
+
+
+def get_modal_form(urls):
     """
-    Return a dictionary of departments by slug,
-    where each department will have a new
-    "vacancies" property of all the vacancies in
-    that department
+    Find the first link in urls that opens a contact form modal on another
+    canonical.com page ("<page>#get-in-touch"), so the linking page can
+    render that modal itself. Returns {"path": <load_form path>,
+    "modal_id": <modal element ID>}, or None if no link opens a modal form.
     """
+    for url in urls:
+        modal_form = _get_link_modal_form(url)
+        if modal_form:
+            return modal_form
 
-    all_departments = harvest.get_departments()
-    vacancies_by_department = {}
-
-    departments_by_slug = {}
-
-    for department in all_departments:
-        departments_by_slug[department.slug] = department
-
-    for vacancy in vacancies:
-        for department in vacancy.departments:
-            slug = department.slug
-
-            if slug not in vacancies_by_department:
-                vacancies_by_department[slug] = departments_by_slug[slug]
-                vacancies_by_department[slug].vacancies = [vacancy]
-            else:
-                vacancies_by_department[slug].vacancies.append(vacancy)
-
-    # Add departments with no vacancies
-    for dept in departments_by_slug:
-        slug = departments_by_slug[dept].slug
-        if slug not in vacancies_by_department:
-            vacancies_by_department[slug] = departments_by_slug[slug]
-            vacancies_by_department[slug].vacancies = {}
-
-    return vacancies_by_department
+    return None
 
 
-def _get_sorted_departments(greenhouse, harvest):
-    departments = _group_by_department(harvest, greenhouse.get_vacancies())
+def _get_link_modal_form(url):
+    parsed_url = urlparse(url or "")
+    page_path = "/" + parsed_url.path.strip("/")
+    if (
+        parsed_url.netloc not in CANONICAL_HOSTS
+        or parsed_url.fragment != "get-in-touch"
+        or page_path == "/"
+    ):
+        return None
 
-    sort_order = [
-        "engineering",
-        "support-engineering",
-        "marketing",
-        "web-and-design",
-        "project-management",
-        "commercial-operations",
-        "product",
-        "sales",
-        "finance",
-        "people",
-        "administration",
-        "legal",
-        "alliances-and-channels",
+    form_path = _get_page_form_path(page_path)
+    if form_path is None:
+        return None
+
+    form_file = form_loader.form_metadata[form_path]["file_path"]
+    with open(form_file, encoding="utf-8") as form_json:
+        form = json.load(form_json)["form"][form_path]
+
+    modal_id = form.get("modalId")
+    return {"path": form_path, "modal_id": modal_id} if modal_id else None
+
+
+def _get_page_form_path(page_path):
+    form_info = form_loader.form_metadata.get(page_path)
+    if form_info:
+        # Child pages use their parent's form
+        return form_info.get("parent_path", page_path)
+
+    # Some forms aren't keyed by their page's URL, e.g. the form on
+    # /solutions/open-source-security is "/open-source-security", so fall
+    # back to the only form defined next to the page's template
+    page_dir = form_loader.templates_folder / page_path.lstrip("/")
+    form_paths = [
+        path
+        for path, info in form_loader.form_metadata.items()
+        if not info.get("is_child") and info["file_path"].parent == page_dir
     ]
-
-    sorted = {slug: departments[slug] for slug in sort_order}
-    remaining_slugs = set(departments.keys()).difference(sort_order)
-    remaining = {slug: departments[slug] for slug in remaining_slugs}
-    sorted_departments = {**sorted, **remaining}
-
-    return sorted_departments
+    return form_paths[0] if len(form_paths) == 1 else None
 
 
-def _get_all_departments(greenhouse, harvest) -> tuple:
-    """
-    Refactor for careers search section
-    """
-    all_departments = (
-        _group_by_department(harvest, greenhouse.get_vacancies()),
-    )
-
-    dept_list = [
-        {"slug": "engineering", "icon": "84886ac6-Engineering.svg"},
-        {
-            "slug": "support-engineering",
-            "icon": "df08c7f2-Support Engineering.svg",
-        },
-        {"slug": "marketing", "icon": "27b93be4-Marketing.svg"},
-        {"slug": "web-and-design", "icon": "b200e162-design.svg"},
-        {
-            "slug": "project-management",
-            "icon": "0f64ee5c-Project Management.svg",
-        },
-        {"slug": "commercial-operations", "icon": "1f84f8c7-Operations.svg"},
-        {"slug": "product", "icon": "d5341dfa-Product.svg"},
-        {"slug": "sales", "icon": "2dc1ceb1-Sales.svg"},
-        {"slug": "finance", "icon": "8b2110ea-finance.svg"},
-        {"slug": "people", "icon": "01ff5233-Human Resources.svg"},
-        {"slug": "administration", "icon": "a42f5ab5-Admin.svg"},
-        {"slug": "legal", "icon": "4e54c36b-Legal.svg"},
-        {
-            "slug": "alliances-and-channels",
-            "icon": "46a968ed-no%20bg%20hand%20&%20fingers-new.svg",
-        },
-    ]
-
-    departments_overview = []
-
-    for vacancy in all_departments:
-        for dept in dept_list:
-            if vacancy[dept["slug"]]:
-                if vacancy[dept["slug"]].vacancies:
-                    count = len(vacancy[dept["slug"]].vacancies)
-                else:
-                    count = 0
-                name = vacancy[dept["slug"]].name
-                slug = vacancy[dept["slug"]].slug
-                icon = dept["icon"]
-
-                departments_overview.append(
-                    {
-                        "name": name,
-                        "count": count,
-                        "slug": slug,
-                        "icon": icon,
-                    }
-                )
-
-    return all_departments, departments_overview
-
+app.jinja_env.globals["get_modal_form"] = get_modal_form
 
 # Sentry setup
 sentry_dsn = get_flask_env("SENTRY_DSN")
@@ -315,7 +257,9 @@ def sentry_before_send(event, hint):
 
             # Sample blog/WordPress API retry errors
             if "/wp-json/wp/v2" in error_msg:
-                if random.random() > 0.05:  # Drop 95% of blog API retry errors
+                # Drop 95% of blog API retry errors. This is log sampling,
+                # not security, so the standard PRNG is fine.
+                if random.random() > 0.05:  # nosec B311
                     return None
     return event
 
@@ -337,27 +281,10 @@ def index():
     return flask.render_template("index.html")
 
 
-@app.route("/sitemap.xml")
-def index_sitemap():
-    xml_sitemap = flask.render_template("sitemap-index.xml")
-    response = flask.make_response(xml_sitemap)
-    response.headers["Content-Type"] = "application/xml"
-    response.headers["Cache-Control"] = "public, max-age=43200"
-
-    return response
-
-
-@app.route("/sitemap-links.xml")
-def home_sitemap():
-    xml_sitemap = flask.render_template("sitemap-links.xml")
-    response = flask.make_response(xml_sitemap)
-    response.headers["Content-Type"] = "application/xml"
-    response.headers["Cache-Control"] = "public, max-age=43200"
-
-    return response
-
-
+app.add_url_rule("/sitemap.xml", view_func=index_sitemap)
+app.add_url_rule("/sitemap-links.xml", view_func=home_sitemap)
 app.add_url_rule("/asset/<file_name>", view_func=json_asset_query)
+app.add_url_rule("/Google-Ads.txt", view_func=google_ads_verification)
 
 
 # OpenStack resources blog section
@@ -366,7 +293,9 @@ app.add_url_rule("/asset/<file_name>", view_func=json_asset_query)
 def render_openstack_blogs():
     blogs = BlogViews(
         api=BlogAPI(session=get_requests_session()),
-        excluded_tags=[3184, 3265, 3408, 3960, 4491, 3599],
+        category_ids=[4878],
+        # kubeflow-news, not-ubuntu, langkr
+        excluded_tags=[3408, 3960, 4491],
         tag_ids=[1327],
         per_page=4,
         blog_title="OpenStack blogs",
@@ -382,7 +311,11 @@ app.add_url_rule("/openstack/resources", view_func=render_openstack_blogs)
 
 
 with open("navigation.yaml") as nav_file:
-    navigation = yaml.load(nav_file.read(), Loader=yaml.FullLoader)
+    navigation = yaml.safe_load(nav_file.read())
+
+with open("products.yaml") as products_file:
+    products = yaml.safe_load(products_file.read())
+
 app.add_url_rule(
     "/search",
     "search",
@@ -403,15 +336,6 @@ def secure_boot():
     )
 
 
-# Career departments
-@app.route("/careers/results")
-def handle_careers_results():
-    with get_requests_session() as session:
-        greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return careers_results(greenhouse, harvest)
-
-
 @app.route("/juju/docs/search", methods=["GET"])
 def search_docs():
     """Main search function that fetches and ranks documentation results."""
@@ -428,9 +352,6 @@ def search_docs():
         sorted_results=sorted_results,
         domain_info=DOMAIN_INFO,
     )
-
-
-CACHE_TTL = 60 * 60  # 1 hour cache
 
 
 @app.route("/juju/latest.json")
@@ -451,14 +372,15 @@ def get_latest_versions():
                     "releases",
                     "latest",
                 ]
-            )
+            ),
+            timeout=15,
         )
         dashboard_json_response = dashboard_response.json()
         result["dashboard"] = dashboard_json_response["tag_name"]
 
         # Get juju versions
         juju_response = requests.get(
-            "https://api.github.com/repos/juju/juju/releases"
+            "https://api.github.com/repos/juju/juju/releases", timeout=15
         )
         juju_json_response = juju_response.json()
         juju_versions = []
@@ -489,17 +411,28 @@ def get_latest_versions():
         return {"error": str(e)}, 500
 
 
-def careers_results(greenhouse, harvest):
+# Career departments
+@app.route("/careers/results")
+def handle_careers_results():
+    with get_requests_session() as session:
+        greenhouse = Greenhouse.from_session(session)
+        return careers_results(greenhouse)
+
+
+def careers_results(greenhouse):
     vacancies = []
 
     core_skills = flask.request.args.get("core-skills", "").split(",")
     vacancies = greenhouse.get_vacancies_by_skills(core_skills)
-    vacancies_by_department = _group_by_department(harvest, vacancies)
+
+    vacancies_by_department = {slug: [] for slug in DEPARTMENT_LIST}
+    for vacancy in vacancies:
+        for department in vacancy.departments:
+            if department.slug in vacancies_by_department:
+                vacancies_by_department[department.slug].append(vacancy)
 
     context = {
-        "all_departments": _group_by_department(
-            harvest, greenhouse.get_vacancies()
-        ),
+        "departments": DEPARTMENT_LIST.values(),
         "vacancies": vacancies,
         "vacancies_by_department": vacancies_by_department,
         "recaptcha_site_key": RECAPTCHA_SITE_KEY,
@@ -512,22 +445,7 @@ def careers_results(greenhouse, harvest):
 def handle_careers_sitemap():
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return careers_sitemap(greenhouse, harvest)
-
-
-def careers_sitemap(greenhouse, harvest):
-    context = {
-        "vacancies": greenhouse.get_vacancies(),
-        "departments": harvest.get_departments(),
-    }
-
-    xml_sitemap = flask.render_template("careers/sitemap.xml", **context)
-    response = flask.make_response(xml_sitemap)
-    response.headers["Content-Type"] = "application/xml"
-    response.headers["Cache-Control"] = "public, max-age=43200"
-
-    return response
+        return careers_sitemap(greenhouse)
 
 
 @app.route("/careers/feed")
@@ -552,17 +470,72 @@ def is_remote(job_post):
     if location is None:
         logger.error(f"location is None for job_post_id={job_post.get('id')}")
         return True
-    location_name = location.get("name")
-    if location_name is None:
-        logger.error(
-            f"location_name is None for job_post_id={job_post.get('id')}"
-        )
-        return True
-    location_name = location_name.lower()
-    if "home based" in location_name:
+    location = location.lower()
+    if "home based" in location:
         return True
 
     return False
+
+
+V3_CONTROL_TYPES = {
+    "short_text": "text",
+    "attachment": "file",
+    "long_text": "textarea",
+    "boolean": "select",
+    "single_select": "select",
+    "multi_select": "select",
+}
+
+
+def build_job_application_questions(questions):
+    """Build the application form model from Harvest V3 questions."""
+    application_questions = []
+
+    for question in questions:
+        answer_type = question.get("answer_type")
+        if answer_type == "hidden":
+            continue
+
+        if answer_type not in V3_CONTROL_TYPES:
+            raise ValueError(
+                f"unsupported Harvest V3 question type: {answer_type}"
+            )
+
+        submission_name = question["name"]
+        label = question["label"]
+        if submission_name == "phone_number":
+            submission_name = "phone"
+            label = "Phone"
+
+        multiple = answer_type == "multi_select"
+        if multiple and not submission_name.endswith("[]"):
+            submission_name = f"{submission_name}[]"
+
+        if answer_type == "boolean":
+            options = [
+                {"value": 0, "label": "No"},
+                {"value": 1, "label": "Yes"},
+            ]
+        else:
+            options = [
+                {"value": option["id"], "label": option["label"]}
+                for option in question.get("options", [])
+            ]
+
+        application_questions.append(
+            {
+                "control_type": V3_CONTROL_TYPES[answer_type],
+                "description": question.get("description"),
+                "label": label,
+                "multiple": multiple,
+                "options": options,
+                "private": question.get("private", False),
+                "required": question.get("required", False),
+                "submission_name": submission_name,
+            }
+        )
+
+    return application_questions
 
 
 @app.route(
@@ -580,7 +553,7 @@ def handle_job_details(job_id, job_title):
     """
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
+        harvest = HarvestV3.from_session(session)
         return job_details(session, greenhouse, harvest, job_id)
 
 
@@ -591,6 +564,8 @@ def job_details(session, greenhouse, harvest, job_id):
 
     try:
         context["job"] = harvest.get_job_post(job_id)
+        if not context["job"]:
+            flask.abort(404)
 
         # Handle job posting that are no longer open
         if not context["job"].get("active") or not context["job"].get("live"):
@@ -611,6 +586,13 @@ def job_details(session, greenhouse, harvest, job_id):
 
         job_post = greenhouse.get_vacancy(job_id)
         context["job"]["content"] = job_post.content
+        context["job"]["application_questions"] = (
+            build_job_application_questions(
+                context["job"].get("questions", [])
+            )
+        )
+        # the Board API owns location because Harvest V3 does not expose it
+        context["job"]["location"] = job_post.location
         context["job"]["is_remote"] = is_remote(context["job"])
 
     except HTTPError as error:
@@ -690,13 +672,12 @@ def handle_roles():
     """
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return roles(greenhouse, harvest)
+        return roles(greenhouse)
 
 
-def roles(greenhouse, harvest):
-    all_departments, departments_overview = _get_all_departments(
-        greenhouse, harvest
+def roles(greenhouse):
+    _, departments_overview = get_all_departments(
+        greenhouse,
     )
     return flask.jsonify(departments_overview)
 
@@ -709,14 +690,11 @@ def handle_careers_index():
     """
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return careers_index(greenhouse, harvest)
+        return careers_index(greenhouse)
 
 
-def careers_index(greenhouse, harvest):
-    all_departments, departments_overview = _get_all_departments(
-        greenhouse, harvest
-    )
+def careers_index(greenhouse):
+    all_departments, departments_overview = get_all_departments(greenhouse)
 
     return flask.render_template(
         "/careers/index.html",
@@ -733,12 +711,11 @@ def careers_index(greenhouse, harvest):
 def handle_all_careers():
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return all_careers(greenhouse, harvest)
+        return all_careers(greenhouse)
 
 
-def all_careers(greenhouse, harvest):
-    sorted_departments = _get_sorted_departments(greenhouse, harvest)
+def all_careers(greenhouse):
+    sorted_departments = group_by_department(greenhouse.get_vacancies())
 
     return flask.render_template(
         "/careers/all.html",
@@ -771,14 +748,11 @@ def culture():
 def handle_careers_progression():
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return careers_progression(greenhouse, harvest)
+        return careers_progression(greenhouse)
 
 
-def careers_progression(greenhouse, harvest):
-    all_departments, departments_overview = _get_all_departments(
-        greenhouse, harvest
-    )
+def careers_progression(greenhouse):
+    all_departments, departments_overview = get_all_departments(greenhouse)
 
     return flask.render_template(
         "/careers/company-culture/progression.html",
@@ -792,23 +766,10 @@ def careers_progression(greenhouse, harvest):
 
 
 @app.route("/careers/company-culture/diversity")
-def handle_diversity():
-    with get_requests_session() as session:
-        greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return diversity(greenhouse, harvest)
-
-
-def diversity(greenhouse, harvest):
-    context = {
-        "all_departments": _group_by_department(
-            harvest, greenhouse.get_vacancies()
-        ),
-        "recaptcha_site_key": RECAPTCHA_SITE_KEY,
-    }
-    context["department"] = None
+def diversity():
     return flask.render_template(
-        "careers/company-culture/diversity.html", **context
+        "careers/company-culture/diversity.html",
+        recaptcha_site_key=RECAPTCHA_SITE_KEY,
     )
 
 
@@ -850,12 +811,11 @@ def working_here_pages(greenhouse):
 def handle_department_group(department_slug):
     with get_requests_session() as session:
         greenhouse = Greenhouse.from_session(session)
-        harvest = Harvest.from_session(session)
-        return department_group(greenhouse, harvest, department_slug)
+        return department_group(greenhouse, department_slug)
 
 
-def department_group(greenhouse, harvest, department_slug):
-    departments = _get_sorted_departments(greenhouse, harvest)
+def department_group(greenhouse, department_slug):
+    departments = group_by_department(greenhouse.get_vacancies())
 
     if department_slug not in departments:
         flask.abort(404)
@@ -864,13 +824,16 @@ def department_group(greenhouse, harvest, department_slug):
 
     # format edge case slugs
     formatted_slug = ""
-    if " & " in department.name:
-        formatted_slug = department.name.replace(" & ", "+%26+")
-    elif " " in department.name:
-        formatted_slug = department.name.replace(" ", "+")
+    department_name = department["name"]
+    if " & " in department_name:
+        formatted_slug = department_name.replace(" & ", "+%26+")
+    elif " " in department_name:
+        formatted_slug = department_name.replace(" ", "+")
 
-    featured_jobs = [job for job in department.vacancies if job.featured]
-    fast_track_jobs = [job for job in department.vacancies if job.fast_track]
+    featured_jobs = [job for job in department["vacancies"] if job.featured]
+    fast_track_jobs = [
+        job for job in department["vacancies"] if job.fast_track
+    ]
 
     templates = []
 
@@ -942,33 +905,13 @@ def partner_details(partners_api):
     return flask.render_template(template_path, partners=partners)
 
 
-@app.route("/partners/sitemap.xml")
-def partners_sitemap():
-    xml_sitemap = flask.render_template("partners/sitemap.xml")
-    response = flask.make_response(xml_sitemap)
-    response.headers["Content-Type"] = "application/xml"
-    response.headers["Cache-Control"] = "public, max-age=43200"
-
-    return response
+app.add_url_rule("/partners/sitemap.xml", view_func=partners_sitemap)
 
 
 # Blog
 class BlogView(flask.views.View):
     def __init__(self, blog_views):
         self.blog_views = blog_views
-
-
-class PressCenter(BlogView):
-    def dispatch_request(self):
-        page_param = flask.request.args.get("page", default=1, type=int)
-        category_param = flask.request.args.get(
-            "category", default="", type=str
-        )
-        context = self.blog_views.get_group(
-            "canonical-announcements", page_param, category_param
-        )
-
-        return flask.render_template("press-center/index.html", **context)
 
 
 class BlogSitemapIndex(BlogView):
@@ -1014,8 +957,8 @@ class BlogSitemapPage(BlogView):
 
 blog_views = BlogViews(
     api=BlogAPI(session=get_requests_session()),
-    excluded_tags=[3184, 3265, 3599],
-    per_page=11,
+    category_ids=[4878],
+    per_page=16,
 )
 
 app.add_url_rule(
@@ -1026,31 +969,44 @@ app.add_url_rule(
     "/blog/sitemap/<regex('.+'):slug>.xml",
     view_func=BlogSitemapPage.as_view("sitemap_page", blog_views=blog_views),
 )
-app.add_url_rule(
-    "/press-center",
-    view_func=PressCenter.as_view("press_center", blog_views=blog_views),
-)
-app.register_blueprint(build_blueprint(blog_views), url_prefix="/blog")
 
+latest_news_blog_views = BlogViews(
+    api=BlogAPI(session=get_requests_session()),
+    category_ids=[4881],  # announcements
+    per_page=16,
+)
+
+
+# Registered before the blog blueprint so this rule takes precedence over the
+# library's built-in JSON "/blog/latest-news" endpoint.
+@app.route("/blog/latest-news")
+def blog_latest_news():
+    page = flask.request.args.get("page", default=1, type=int)
+    context = latest_news_blog_views.get_index(page=page)
+    return flask.render_template("blog/latest-news.html", **context)
+
+
+# The page above takes over "/blog/latest-news", so the JSON the latest-news
+# JS module consumes is re-exposed here. Mirrors the library's blueprint
+# endpoint (canonicalwebteam/blog/blueprint.py) and stays on blog_views so it
+# keeps serving the site blog, not announcements.
+@app.route("/blog/latest-news.json")
+def blog_latest_news_json():
+    context = blog_views.get_latest_news(
+        tag_ids=flask.request.args.getlist("tag-id"),
+        group_ids=flask.request.args.getlist("group-id"),
+        limit=flask.request.args.get("limit", "3"),
+        all_articles=flask.request.args.get("all-articles", "").lower()
+        == "true",
+    )
+    return flask.jsonify(context)
+
+
+app.register_blueprint(build_blueprint(blog_views), url_prefix="/blog")
 
 # Knowledge hub
 app.add_url_rule("/knowledge", view_func=build_knowledge_index())
-
-
-@app.route("/knowledge/sitemap.xml")
-def knowledge_sitemap():
-    sections = get_knowledge_sections()
-
-    context = {
-        "sections": sections,
-    }
-
-    xml_sitemap = flask.render_template("knowledge/sitemap.xml", **context)
-    response = flask.make_response(xml_sitemap)
-    response.headers["Content-Type"] = "application/xml"
-    response.headers["Cache-Control"] = "public, max-age=43200"
-
-    return response
+app.add_url_rule("/knowledge/sitemap.xml", view_func=knowledge_sitemap)
 
 
 def register_knowledge_category_routes():
@@ -1069,6 +1025,36 @@ def register_knowledge_category_routes():
 
 # Register all knowledge hub category routes dynamically
 register_knowledge_category_routes()
+
+
+# Ubuntu Pro Description
+@app.route("/legal/ubuntu-pro-description")
+def ubuntu_pro_description():
+    sections, metadata = _upsd.load_sections()
+    return flask.render_template(
+        "legal/ubuntu-pro-description/index.html",
+        sections=sections,
+        effective_date=metadata.get("effective_date", ""),
+    )
+
+
+@app.route("/legal/ubuntu-pro-description/print")
+def ubuntu_pro_description_print():
+    # Powers the "Export to PDF" feature. The browser opens this URL in a new
+    # tab, auto-triggers window.print(), then closes via the afterprint event.
+    # selected_sections controls which sections are rendered, making the export
+    # tamper-proof: the user cannot alter the main page DOM to change the PDF.
+    sections_param = flask.request.args.get("sections", "")
+    selected_sections = [
+        s.strip() for s in sections_param.split(",") if s.strip()
+    ]
+    sections, metadata = _upsd.load_sections(strip_h3_numbers=True)
+    return flask.render_template(
+        "legal/ubuntu-pro-description/_print.html",
+        selected_sections=selected_sections,
+        sections=sections,
+        effective_date=metadata.get("effective_date", ""),
+    )
 
 
 # Template finder
@@ -1148,6 +1134,7 @@ def context():
         "split_list": split_list,
         "canonical_cla_api_url": os.getenv("CANONICAL_CLA_API_URL"),
         "get_navigation": get_navigation,
+        "products_yaml": products,
     }
 
 
@@ -1233,6 +1220,7 @@ dqlite_docs = Docs(
         api=DiscourseAPI(
             base_url="https://discourse.dqlite.io/",
             session=discourse_session,
+            cache=None,
         ),
         index_topic_id=34,
         url_prefix="/dqlite/docs",
@@ -1266,6 +1254,7 @@ maas_docs = Docs(
             base_url="https://discourse.maas.io/",
             session=discourse_session,
             get_topics_query_id=2,
+            cache=ubuntu_discourse_cache,
         ),
         index_topic_id=6662,
         url_prefix=maas_url_prefix,
@@ -1350,6 +1339,7 @@ tutorials_discourse = Tutorials(
             api_key=MAAS_DISCOURSE_API_KEY,
             api_username=MAAS_DISCOURSE_API_USERNAME,
             get_topics_query_id=2,
+            cache=ubuntu_discourse_cache,
         ),
         index_topic_id=1289,
         url_prefix="/maas/tutorials",
@@ -1413,7 +1403,7 @@ maas_blog = build_blueprint(
         api=maas_blog_api,
         blog_title="MAAS Blog",
         tag_ids=[1304],
-        excluded_tags=[3184, 3265, 3408],
+        category_ids=[4878],
     ),
 )
 
@@ -1576,6 +1566,10 @@ def default_cache_control(response):
         and not response.cache_control.no_cache
         and not response.cache_control.private
         and type(response.cache_control.max_age) is not int
+        # The announcement bar's markup varies by the visitor's dismissal
+        # cookie; a shared public cache would serve one visitor's state to
+        # everyone else for the cache lifetime.
+        and not should_show_announcement_bar(flask.request.path)
     ):
         response.cache_control.max_age = 3600
 
@@ -1613,6 +1607,7 @@ engage_pages_discourse_api = DiscourseAPI(
     get_topics_query_id=14,
     api_key=DISCOURSE_API_KEY,
     api_username=DISCOURSE_API_USERNAME,
+    cache=ubuntu_discourse_cache,
 )
 engage_pages = EngagePages(
     api=engage_pages_discourse_api,
@@ -1642,6 +1637,7 @@ discourse_api = DiscourseAPI(
     session=search_session,
     api_key=DISCOURSE_API_KEY,
     api_username=DISCOURSE_API_USERNAME,
+    cache=ubuntu_discourse_cache,
 )
 
 
@@ -1677,6 +1673,7 @@ microk8s_discourse_api = Docs(
         api=DiscourseAPI(
             base_url="https://discuss.kubernetes.io/",
             session=get_requests_session(),
+            cache=None,
         ),
         index_topic_id=11243,
         url_prefix=microk8s_url_prefix,
@@ -1787,6 +1784,49 @@ app.add_url_rule(
 )
 
 
+@app.route("/llms.txt")
+def llms_txt():
+    """
+    Serve the LLM-friendly site index (https://llmstxt.org/): the manually
+    maintained templates/llms.txt plus curated extra links from llms.yaml.
+    """
+    response = flask.make_response(LLMS_TXT)
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    response.headers["Cache-Control"] = "public, max-age=21600"
+    return response
+
+
+@app.route("/llms-full.txt")
+def llms_full_txt():
+    """
+    Serve the full Markdown content of every renderable page linked from
+    /llms.txt (https://llmstxt.org/). Pre-generated at build time
+    (`python3 webapp/llms.py generate`) and shipped in the image, so a
+    normal request is a fast disk read; generated on demand if missing
+    (e.g. local dev, where the build-time step has not run).
+    """
+    file_path = os.path.join(os.getcwd(), "templates", "llms-full.txt")
+
+    if not os.path.exists(file_path):
+        try:
+            content = llms.build_llms_full_txt(app, LLMS_TXT)
+            with open(file_path, "w") as f:
+                f.write(content)
+        except Exception:
+            logger.exception("Failed to generate llms-full.txt")
+
+    if not os.path.exists(file_path):
+        return {"error": "llms-full.txt not available"}, 503
+
+    with open(file_path) as f:
+        content = f.read()
+
+    response = flask.make_response(content)
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
 def navigation_nojs():
     return flask.render_template("navigation/navigation-nojs.html")
 
@@ -1808,7 +1848,9 @@ def get_pricing_data():
             file_content = f.read()
 
         # Get hash
-        content_hash = hashlib.md5(file_content).hexdigest()[:8]
+        content_hash = hashlib.md5(
+            file_content, usedforsecurity=False
+        ).hexdigest()[:8]
         requested_version = flask.request.args.get("v")
         is_versioned_request = requested_version == content_hash
 

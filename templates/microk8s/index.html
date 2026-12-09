@@ -6,6 +6,20 @@
   High availability Kubernetes with autonomous clusters. MicroK8s is the simplest production-grade conformant K8s for edge and IoT, on Linux, Windows, and macOS.
 {% endblock %}
 
+{% block extra_metatags %}
+  <script type="application/ld+json" nonce="{{ csp_nonce }}">
+    {
+      "@context": "https://schema.org",
+      "@type": ["SoftwareApplication", "Product"],
+      "name": {{ products_yaml.microk8s.name | tojson }},
+      "description": {{ products_yaml.microk8s.description | tojson }},
+      "operatingSystem": {{ products_yaml.microk8s.operatingSystem | tojson }},
+      "applicationCategory": {{ products_yaml.microk8s.applicationCategory | tojson }},
+      "url": {{ products_yaml.microk8s.url | tojson }}
+    }
+  </script>
+{% endblock %}
+
 {% block meta_copydoc %}
   https://docs.google.com/document/d/1ObWmhRc4GCIhrBi8gT7yIIs0J_dn_8ravfLtcwhr3uQ/edit
 {% endblock meta_copydoc %}
@@ -371,10 +385,16 @@
       </div>
     </div>
     <div class="u-fixed-width">
-      <div class="asciinema-container">
-        <script id="asciicast-KUqQaDt7p3iNO5DP0xC7W4Ufj"
-                src="https://asciinema.org/a/KUqQaDt7p3iNO5DP0xC7W4Ufj.js"
-                async nonce="{{ csp_nonce }}"></script>
+      <div class="u-embedded-media u-embedded-media--terminal-102">
+        <iframe
+          class="u-embedded-media__element"
+          width="800"
+          height="460"
+          src="https://asciinema.org/a/KUqQaDt7p3iNO5DP0xC7W4Ufj/iframe"
+          title="Interactive terminal recording showing how to install and get started with MicroK8s"
+          loading="lazy"
+          allowfullscreen
+        ></iframe>
       </div>
     </div>
   </section>
