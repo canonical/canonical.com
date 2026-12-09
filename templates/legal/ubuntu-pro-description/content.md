@@ -132,6 +132,8 @@ As an Ubuntu Pro or Ubuntu Pro (Infra-only) customer, with or without support, y
 
 ### 7. Subscription limitations
 
+Unless otherwise agreed in a separate order form:
+
 1. Ubuntu Pro subscriptions do not cover virtual machines, containers, workloads or computing capacity running Ubuntu that is provided or made available as a service from the Ubuntu Pro subscriber to a third party.
 2. Ubuntu Pro subscriptions may not be used by service providers, including managed service providers, hosting providers, or similar providers, to extend Ubuntu Pro coverage – whether host-based or per-instance – to workloads provided to their customers, including in cloud or hosted environments.
 
@@ -146,7 +148,7 @@ You can add different levels of technical support on top of your Infra-only or f
 1. Included in all scopes
 
    1. [Certified hardware](#def-certified-hardware), including certified public cloud instances
-      1. Customers seeking support for hardware and its associated snaps must deliver to Canonical [X] identical units of the Customer Hardware for each type and revision of the released Customer Hardware (including applicable equipment to power the Customer Hardware) configured with the same snaps and system setup as the unit exhibiting the issue reported in the support ticket for error reproduction and effective troubleshooting by Canonical support teams. When the Customer does not provide Canonical with these units, Canonical will make reasonable efforts to help.
+      1. Support applies to the customer’s hardware that has been certified or enabled.
    2. Ubuntu releases
 
       1. [Break-fix Support](#def-break-fix-support) for troubleshooting and usage, standard installation, configuration, and maintenance of all packages in the [Ubuntu Main](#def-ubuntu-main) repository of an Ubuntu LTS release when installed using official sources and within the [Ubuntu lifecycle](https://www.ubuntu.com/about/release-cycle)
