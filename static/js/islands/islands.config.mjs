@@ -173,5 +173,10 @@ export function defineIslands(repoRoot) {
       territory: "vanilla",
       props: { productCount: products.length },
     },
+    // Whole pages rebuilt as islands from Vanilla's macros and classes, with
+    // their content written in the component. Each has a template under
+    // templates/islands-example/ at the real page's path.
+    "kafka-page": { hydrate: false, territory: "vanilla", props: {} },
+    "data-page": { hydrate: true, territory: "vanilla", props: {} },
   };
 }
