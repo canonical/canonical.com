@@ -1,0 +1,186 @@
+{% extends 'islands-example/_layout.html' %}
+{% from "_macros/vf_basic-section.jinja" import vf_basic_section %}
+
+{% block content %}
+  <section class="p-section--hero">
+    <div class="row--50-50">
+      <div class="col">
+        <h1>Svelte islands in a Jinja page</h1>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-12">
+        <p class="p-text--small-caps">Static island · no JavaScript</p>
+        {{ island("product-summary") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row">
+      <div class="col-9 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island</p>
+        {{ island("product-finder") }}
+      </div>
+      <div class="col-3 col-medium-6">
+        <p class="p-text--small-caps">Hydrated island · shares a store with the finder</p>
+        {{ island("compare-tray") }}
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Hydrated island · pragma components</p>
+        <p>
+          Components from <code>@canonical/svelte-ds-global</code>: Badge and Breadcrumbs, which are stable, and Announcement and Modal, which are still in progress. Inside the box, pragma styles everything and Vanilla is switched off.
+        </p>
+      </div>
+      <div class="col">{{ island("pragma-showcase") }}</div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">An island with subroutes</p>
+      </div>
+      <div class="col">
+        <p>
+          <a href="/islands-example/products">Products by category</a> is one island with a page per meganav section, such as <a href="/islands-example/products/kubernetes">Kubernetes</a>. Flask serves each route at its own URL, and the build rendered the island once for each.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {{ vf_basic_section(
+  label_text="Product Overview",
+  title={"text": "Ubuntu Server"},
+  subtitle={"text": "The world's most popular Linux server platform, now with enhanced security and performance features."},
+  items=[
+    {
+      "type": "description",
+      "item": {
+        "type": "html",
+        "content": "
+          <p>
+            Ubuntu Server provides the best value scale-out performance available.
+            It includes everything you need to deploy and operate OpenStack, Kubernetes, and a wide range of workloads.
+          </p>
+        "
+      }
+    },
+    {
+      "type": "image",
+      "item": {
+        "aspect_ratio": "16-9",
+        "caption_html": "Ubuntu Server running in production environment",
+        "attrs": {
+          "src": "https://assets.ubuntu.com/v1/9b4c074f-Kernelt%20industries-80-short.png",
+          "class": "another-classname",
+          "alt": "Ubuntu Server dashboard"
+        }
+      }
+    },
+    {
+      "type": "list",
+      "item": {
+        "list_items": [
+          {
+            "list_item_type": "tick",
+            "content": "Enhanced security with AppArmor and live kernel patching"
+          },
+          {
+            "list_item_type": "tick",
+            "content": "Optimized performance for cloud and container workloads"
+          },
+          {
+            "list_item_type": "tick",
+            "content": "10-year long term support with regular security updates"
+          }
+        ]
+      }
+    },
+    {
+      "type": "code-block",
+      "item": {
+        "content": '
+          # Install Ubuntu Server
+          sudo apt update
+          sudo apt install ubuntu-server
+          
+          # Enable security features
+          sudo ufw enable
+          sudo ufw default deny incoming
+        '
+      }
+    },
+    {
+      "type": "logo-block",
+      "item": {
+        "logos": [
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/38fdfd23-Dell-logo.png",
+              "alt": "Dell Technologies"
+            }
+          },
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/cd5f636a-hp-logo.png",
+              "alt": "Hewlett Packard"
+            }
+          },
+          {
+            "attrs": {
+              "src": "https://assets.ubuntu.com/v1/f90702cd-lenovo-logo.png",
+              "alt": "Lenovo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "cta-block",
+      "item": {
+        "primary": {
+          "content_html": "Download Ubuntu Server",
+          "attrs": {
+            "href": "#"
+          }
+        },
+        "secondaries": [
+          {
+            "content_html": "View Documentation",
+            "attrs": {
+              "href": "#"
+            }
+          },
+          {
+            "content_html": "Contact Sales",
+            "attrs": {
+              "href": "#"
+            }
+          }
+        ],
+        "link": {
+          "content_html": "Learn more about Ubuntu Server ›",
+          "attrs": {
+            "href": "#"
+          }
+        }
+      }
+    }
+  ],
+  attrs= {"id": "mixed-content-section"}
+) }}
+
+  {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
+  {% if island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}

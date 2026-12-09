@@ -1,0 +1,25 @@
+{% extends 'base_index.html' %}
+
+{% block html_attributes %} class="site comfortable light"{% endblock %}
+
+{% block extra_metatags %}
+
+  <meta name="robots" content="noindex" />
+  <meta property="csp-nonce" nonce="{{ csp_nonce }}" />
+
+{% endblock %}
+
+{% block stylesheets %}
+  <link rel="stylesheet"
+        type="text/css"
+        media="screen"
+        href="{{ versioned_static('css/styles-islands.css') }}" />
+  <link rel="stylesheet"
+        type="text/css"
+        media="screen"
+        href="{{ versioned_static('js/dist/islands/islands.css') }}" />
+{% endblock stylesheets %}
+
+{% block body_class %}
+  is-paper
+{% endblock body_class %}

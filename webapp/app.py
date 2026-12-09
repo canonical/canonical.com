@@ -76,6 +76,7 @@ from webapp.careers import (
 )
 from webapp.greenhouse import Greenhouse, HarvestV3
 from webapp.handlers import init_handlers
+from webapp.islands import init_islands
 from webapp import llms
 from webapp.navigation import (
     build_navigation,
@@ -274,6 +275,8 @@ if sentry_dsn:
     )
 
 init_handlers(app)
+
+islands = init_islands(app)
 
 
 @app.route("/")
@@ -1054,6 +1057,17 @@ def ubuntu_pro_description_print():
         selected_sections=selected_sections,
         sections=sections,
         effective_date=metadata.get("effective_date", ""),
+    )
+
+
+@app.route("/islands-example/products")
+@app.route("/islands-example/products/<category>")
+def islands_example_products(category=""):
+    route = islands.route("product-directory", category)
+    if route is None:
+        flask.abort(404)
+    return flask.render_template(
+        "islands-example/_products.html", route=route, category=category
     )
 
 

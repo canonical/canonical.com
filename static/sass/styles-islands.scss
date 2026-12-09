@@ -1,0 +1,13 @@
+// The site stylesheet with all of Vanilla inside one cascade layer, for pages
+// that also run pragma components (Svelte islands). See
+// static/js/islands/README.md.
+
+// The layer order from @canonical/styles-vanilla-adapter must be the first rule
+// in the file: it puts the `vanilla` layer below every pragma layer, so pragma
+// components win inside `.ds` roots and Vanilla keeps everything else,
+// meganav included. Nothing in styles.scss changes.
+@use "@canonical/styles-vanilla-adapter/src/layers";
+
+@layer vanilla {
+  @import "styles";
+}
