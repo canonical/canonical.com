@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 
 # Local
 from webapp import sitemap_filter
-from webapp.app import app
+from webapp.app import app, blog_views, maas_blog_views
 from webapp.sitemap_filter import RobotsRules, is_listable, robots_rules
-from tests.test_blog_sitemap import sitemap_urls
+from tests.test_blog_sitemap import FakeResponse, sitemap_urls
 
 ROOT = Path(__file__).parent.parent
 SITE = "https://canonical.com"
@@ -195,6 +195,45 @@ class TestNavigationAndContactUs(unittest.TestCase):
         self.assertRegex(
             html,
             r'<meta name="description"\s+content="[^"]*Contact information',
+        )
+
+
+class TestBlogSitemapSkipsBlockedSlugs(unittest.TestCase):
+    def setUp(self):
+        app.testing = True
+        self.client = app.test_client()
+        self.sitemaps = [
+            app.view_functions["blog_sitemap"].sitemap,
+            app.view_functions["maas_blog_sitemap"].sitemap,
+        ]
+        for sitemap in self.sitemaps:
+            sitemap.clear_cache()
+            self.addCleanup(sitemap.clear_cache)
+
+    def request_sitemap(self, views, path, slugs):
+        patch = mock.patch.object(
+            views.api, "request", return_value=FakeResponse(slugs)
+        )
+        patch.start()
+        self.addCleanup(patch.stop)
+        return sitemap_urls(self.client.get(path))
+
+    def test_slugs_blocked_by_a_robots_prefix_are_omitted(self):
+        slugs = ["thank-you-cc", "archive-of-news", "ordinary-post"]
+
+        self.assertEqual(
+            self.request_sitemap(blog_views, "/blog/sitemap.xml", slugs),
+            [f"{SITE}/blog/ordinary-post"],
+        )
+
+    def test_maas_blog_slugs_are_checked_against_the_maas_path(self):
+        slugs = ["archive-of-news", "ordinary-post"]
+
+        self.assertEqual(
+            self.request_sitemap(
+                maas_blog_views, "/maas/blog/sitemap.xml", slugs
+            ),
+            [f"{SITE}/maas/blog/ordinary-post"],
         )
 
 
