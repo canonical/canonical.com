@@ -7,6 +7,7 @@ env:
   APPLICATION_CRYPTO_SECRET_KEY: insecure_test_key
   SERVICE_ACCOUNT_EMAIL: test_email@email.com
   SERVICE_ACCOUNT_PRIVATE_KEY: test_private_key
+  NODE_VERSION: "22"
 
 jobs:
   run-image:
@@ -53,7 +54,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -70,7 +71,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install node dependencies
         run: yarn install --immutable
@@ -96,7 +97,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install node dependencies
         run: yarn install --immutable
@@ -120,7 +121,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install node dependencies
         run: yarn install --immutable
@@ -154,7 +155,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install requirements
         run: |
@@ -192,7 +193,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -225,7 +226,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Run shell tests
         run: yarn test-shell
