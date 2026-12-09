@@ -1,5 +1,5 @@
 ---
-effective_date: "26 JUNE 2026"
+effective_date: "4 DECEMBER 2026"
 ---
 
 <!--
@@ -146,7 +146,7 @@ You can add different levels of technical support on top of your Infra-only or f
 1. Included in all scopes
 
    1. [Certified hardware](#def-certified-hardware), including certified public cloud instances
-      1. Support applies to the customer’s hardware that has been certified or enabled.
+      1. Customers seeking support for hardware and its associated snaps must deliver to Canonical [X] identical units of the Customer Hardware for each type and revision of the released Customer Hardware (including applicable equipment to power the Customer Hardware) configured with the same snaps and system setup as the unit exhibiting the issue reported in the support ticket for error reproduction and effective troubleshooting by Canonical support teams. When the Customer does not provide Canonical with these units, Canonical will make reasonable efforts to help.
    2. Ubuntu releases
 
       1. [Break-fix Support](#def-break-fix-support) for troubleshooting and usage, standard installation, configuration, and maintenance of all packages in the [Ubuntu Main](#def-ubuntu-main) repository of an Ubuntu LTS release when installed using official sources and within the [Ubuntu lifecycle](https://www.ubuntu.com/about/release-cycle)
