@@ -860,6 +860,22 @@ $p-small-lh-diff: map-get($line-heights, default-text) -
   margin-top: 0.5rem;
 }
 
+// asciinema terminal media player
+.u-embedded-media--terminal-120,
+.u-embedded-media--terminal-102 {
+  .u-embedded-media__element {
+    height: calc(100% + 24px);
+  }
+}
+
+.u-embedded-media--terminal-120 {
+  padding-bottom: calc(56.4% + 32px);
+}
+
+.u-embedded-media--terminal-102 {
+  padding-bottom: calc(66% + 33px);
+}
+
 .explore-link-align {
   display: inline-block;
   float: right;
@@ -1253,6 +1269,34 @@ body:not(.js-enabled) {
     .p-content-card__body {
       grid-template-rows: auto;
     }
+  }
+}
+
+
+// Index specific css
+
+// Gartner signpost card
+.p-homepage-card--signpost {
+  padding: 1.875rem 0.75rem 0.75rem;
+}
+
+// Small + medium: logo stacks above the heading
+@media (max-width: $threshold-6-12-col - 1) {
+  .p-homepage-card__logo {
+    line-height: 0;
+    margin-bottom: 1.1rem;
+    padding-top: 0;
+  }
+}
+
+// Large: logo shares the heading's line, so their baselines match
+@media (min-width: $threshold-6-12-col) {
+  .p-homepage-card--signpost {
+    padding: 4rem 0;
+  }
+
+  .p-homepage-card__logo {
+    padding-left: 2.5rem;
   }
 }
 

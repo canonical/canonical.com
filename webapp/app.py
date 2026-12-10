@@ -107,7 +107,7 @@ logger = logging.getLogger(__name__)
 # Sitemaps that are already generated and don't need to be updated.
 # Can be seen on /sitemap.xml
 with open("dynamic-sitemaps.yaml") as sitemaps_file:
-    DYNAMIC_SITEMAPS = yaml.load(sitemaps_file.read(), Loader=yaml.FullLoader)
+    DYNAMIC_SITEMAPS = yaml.safe_load(sitemaps_file.read())
 
 # LLM-friendly site index (https://llmstxt.org/): templates/llms.txt (hand
 # written) plus curated extra links from llms.yaml. Built once at startup,
@@ -164,6 +164,67 @@ form_template_path = "shared/forms/form-template.html"
 form_loader = FormGenerator(app, form_template_path)
 form_loader.load_forms()
 
+
+CANONICAL_HOSTS = ("", "canonical.com", "www.canonical.com")
+
+
+def get_modal_form(urls):
+    """
+    Find the first link in urls that opens a contact form modal on another
+    canonical.com page ("<page>#get-in-touch"), so the linking page can
+    render that modal itself. Returns {"path": <load_form path>,
+    "modal_id": <modal element ID>}, or None if no link opens a modal form.
+    """
+    for url in urls:
+        modal_form = _get_link_modal_form(url)
+        if modal_form:
+            return modal_form
+
+    return None
+
+
+def _get_link_modal_form(url):
+    parsed_url = urlparse(url or "")
+    page_path = "/" + parsed_url.path.strip("/")
+    if (
+        parsed_url.netloc not in CANONICAL_HOSTS
+        or parsed_url.fragment != "get-in-touch"
+        or page_path == "/"
+    ):
+        return None
+
+    form_path = _get_page_form_path(page_path)
+    if form_path is None:
+        return None
+
+    form_file = form_loader.form_metadata[form_path]["file_path"]
+    with open(form_file, encoding="utf-8") as form_json:
+        form = json.load(form_json)["form"][form_path]
+
+    modal_id = form.get("modalId")
+    return {"path": form_path, "modal_id": modal_id} if modal_id else None
+
+
+def _get_page_form_path(page_path):
+    form_info = form_loader.form_metadata.get(page_path)
+    if form_info:
+        # Child pages use their parent's form
+        return form_info.get("parent_path", page_path)
+
+    # Some forms aren't keyed by their page's URL, e.g. the form on
+    # /solutions/open-source-security is "/open-source-security", so fall
+    # back to the only form defined next to the page's template
+    page_dir = form_loader.templates_folder / page_path.lstrip("/")
+    form_paths = [
+        path
+        for path, info in form_loader.form_metadata.items()
+        if not info.get("is_child") and info["file_path"].parent == page_dir
+    ]
+    return form_paths[0] if len(form_paths) == 1 else None
+
+
+app.jinja_env.globals["get_modal_form"] = get_modal_form
+
 # Sentry setup
 sentry_dsn = get_flask_env("SENTRY_DSN")
 environment = get_flask_env("FLASK_ENV", "production")
@@ -196,7 +257,9 @@ def sentry_before_send(event, hint):
 
             # Sample blog/WordPress API retry errors
             if "/wp-json/wp/v2" in error_msg:
-                if random.random() > 0.05:  # Drop 95% of blog API retry errors
+                # Drop 95% of blog API retry errors. This is log sampling,
+                # not security, so the standard PRNG is fine.
+                if random.random() > 0.05:  # nosec B311
                     return None
     return event
 
@@ -248,10 +311,10 @@ app.add_url_rule("/openstack/resources", view_func=render_openstack_blogs)
 
 
 with open("navigation.yaml") as nav_file:
-    navigation = yaml.load(nav_file.read(), Loader=yaml.FullLoader)
+    navigation = yaml.safe_load(nav_file.read())
 
 with open("products.yaml") as products_file:
-    products = yaml.load(products_file.read(), Loader=yaml.FullLoader)
+    products = yaml.safe_load(products_file.read())
 
 app.add_url_rule(
     "/search",
@@ -309,14 +372,15 @@ def get_latest_versions():
                     "releases",
                     "latest",
                 ]
-            )
+            ),
+            timeout=15,
         )
         dashboard_json_response = dashboard_response.json()
         result["dashboard"] = dashboard_json_response["tag_name"]
 
         # Get juju versions
         juju_response = requests.get(
-            "https://api.github.com/repos/juju/juju/releases"
+            "https://api.github.com/repos/juju/juju/releases", timeout=15
         )
         juju_json_response = juju_response.json()
         juju_versions = []
@@ -1770,13 +1834,6 @@ def navigation_nojs():
 app.add_url_rule("/navigation", view_func=navigation_nojs)
 
 
-def networking_contact_us():
-    return flask.render_template("shared/_networking-contact-us.html")
-
-
-app.add_url_rule("/networking-contact-us", view_func=networking_contact_us)
-
-
 @app.route("/solutions/infrastructure/private-cloud-pricing.json")
 def get_pricing_data():
     """Serve pricing data with content-hash cache busting"""
@@ -1791,7 +1848,9 @@ def get_pricing_data():
             file_content = f.read()
 
         # Get hash
-        content_hash = hashlib.md5(file_content).hexdigest()[:8]
+        content_hash = hashlib.md5(
+            file_content, usedforsecurity=False
+        ).hexdigest()[:8]
         requested_version = flask.request.args.get("v")
         is_versioned_request = requested_version == content_hash
 

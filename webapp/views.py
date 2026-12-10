@@ -24,8 +24,12 @@ def json_asset_query(file_name):
     try:
         response = requests.get(
             url=f"https://assets.ubuntu.com/v1/{file_name}",
+            timeout=15,
         )
         json = response.json()
+    except requests.exceptions.Timeout:
+        flask.current_app.extensions["sentry"].captureException()
+        return flask.jsonify({"error": "Asset request timed out"}), 504
     except requests.HTTPError:
         flask.current_app.extensions["sentry"].captureException()
         return flask.jsonify({"error": "Asset not found"}), 404
@@ -110,6 +114,12 @@ def geocode_location(location_name, timeout=3):
         return None
 
 
+def _prefix_engage_path(event):
+    path = event.get("path", "")
+    if path.startswith("/engage"):
+        event["path"] = "https://ubuntu.com" + path
+
+
 def build_events_index(engage_docs):
     def events_index():
         limit = 50
@@ -157,7 +167,11 @@ def build_events_index(engage_docs):
                                     ).km
                                     event["distance"] = round(distance, 2)
                             except Exception:
-                                pass
+                                logger.debug(
+                                    "Could not compute distance for %r",
+                                    location,
+                                    exc_info=True,
+                                )
 
                     # Filter and sort events by distance
                     metadata = [
@@ -186,6 +200,7 @@ def build_events_index(engage_docs):
             today = datetime.datetime.now().date()
             valid_events = []
             for events in metadata:
+                _prefix_engage_path(events)
                 date = events.get("event_date", None)
                 if date:
                     try:
@@ -206,11 +221,7 @@ def build_events_index(engage_docs):
             today = datetime.datetime.now().date()
             valid_events = []
             for events in metadata:
-                # Prefix all engage paths with full URL
-                path = events.get("path", "")
-                if path.startswith("/engage"):
-                    events["path"] = "https://ubuntu.com" + path
-
+                _prefix_engage_path(events)
                 # Convert date to DD Month YYYY format
                 date = events.get("event_date", None)
                 if date:
@@ -622,6 +633,8 @@ def google_ads_verification():
     Serve the Google Ads account-access verification token from the domain
     root. Google fetches /Google-Ads.txt directly and does not reliably
     follow redirects, so this is served in place via a dedicated route.
+    Keep the backing file blank when there is no active access request to
+    avoid publishing an outdated instruction.
     """
     return flask.send_from_directory(
         flask.current_app.static_folder, "files/Google-Ads.txt"

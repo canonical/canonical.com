@@ -1,7 +1,5 @@
 import intlTelInput from "intl-tel-input";
 
-let iti;
-
 /**
  * Initializes phone input field with intlTelInput and pre-fills the country input based on the user's timezone.
  *
@@ -61,7 +59,7 @@ function preFormatCountry(countryCode, countryInput, noPreselect) {
  */
 export function setupIntlTelInput(countryCode, phoneInput) {
   const inputName = phoneInput.name;
-  iti = intlTelInput(phoneInput, {
+  const iti = intlTelInput(phoneInput, {
     utilsScript: "/static/js/modules/intl-tel-input/utils.js",
     separateDialCode: true,
     hiddenInput: () => ({ phone: inputName }),
@@ -69,7 +67,7 @@ export function setupIntlTelInput(countryCode, phoneInput) {
   });
 
   phoneInput.removeAttribute("name"); // Ensure only the hidden input is submitted.
-  addInputValidation(phoneInput);
+  addInputValidation(phoneInput, iti);
 }
 
 /**
@@ -91,11 +89,13 @@ function createErrorMessage() {
 /**
  * Validates the phone number and shows or hides the error message accordingly.
  *
+ * @param {HTMLInputElement} phoneInput - The input element for the phone number.
  * @param {HTMLElement} errorElement - The error message element.
+ * @param {object} iti - The intlTelInput instance for this phone input.
  */
-function validateInput(phoneInput, errorElement) {
+function validateInput(phoneInput, errorElement, iti) {
   resetErrorState(errorElement, phoneInput);
-  const isValid = isValidNumber(phoneInput.value.trim());
+  const isValid = isValidNumber(phoneInput.value.trim(), iti);
   if (!isValid) {
     phoneInput.parentNode.parentNode.classList.add("is-error");
     phoneInput.parentNode.after(errorElement);
@@ -106,9 +106,10 @@ function validateInput(phoneInput, errorElement) {
  * Checks the phone number is valid.
  *
  * @param {string} number - The phone number to validate.
+ * @param {object} iti - The intlTelInput instance for this phone input.
  * @returns {boolean} - True if the number is valid, otherwise false.
  */
-function isValidNumber(number) {
+function isValidNumber(number, iti) {
   if (iti) return iti.isValidNumber();
   const pattern = /^(?=[^a-zA-Z]*$)[0-9\s.\-()/,]{4,25}$/;
   return pattern.test(number);
@@ -130,9 +131,10 @@ function resetErrorState(errorElement, phoneInput) {
  * Adds validation logic and styling to the phone input field.
  *
  * @param {HTMLInputElement} phoneInput - The input element for the phone number.
+ * @param {object} iti - The intlTelInput instance for this phone input.
  */
-function addInputValidation(phoneInput) {
-  const mobileInput = document.querySelector(".iti");
+function addInputValidation(phoneInput, iti) {
+  const mobileInput = phoneInput.closest(".iti");
   /** @type {Element} */
   const mobileParent = mobileInput.parentNode;
   mobileParent.classList.add("p-form-validation");
@@ -141,7 +143,7 @@ function addInputValidation(phoneInput) {
 
   const errorElement = createErrorMessage();
   phoneInput.addEventListener("blur", () =>
-    validateInput(phoneInput, errorElement)
+    validateInput(phoneInput, errorElement, iti)
   );
   phoneInput.addEventListener("change", () =>
     resetErrorState(errorElement, phoneInput)
