@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 
 jest.mock("intl-tel-input", () =>
-  jest.fn().mockReturnValue({ isValidNumber: jest.fn() })
+  jest.fn(() => ({ isValidNumber: jest.fn().mockReturnValue(true) }))
 );
 
 import { setupIntlTelInput } from "../../static/js/prepare-form-inputs.js";
@@ -16,15 +16,19 @@ describe("setupIntlTelInput", () => {
   beforeEach(() => {
     intlTelInput = jest.requireMock("intl-tel-input");
     intlTelInput.mockClear();
-    // addInputValidation calls document.querySelector(".iti") and needs a parent
-    document.body.innerHTML = '<div><div class="iti"></div></div>';
+    document.body.innerHTML = "";
   });
 
+  function renderPhoneInput() {
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML =
+      '<div class="iti"><input type="tel" name="phone" /></div>';
+    document.body.appendChild(wrapper);
+    return wrapper.querySelector("input");
+  }
+
   it("hiddenInput callback only returns allowed field names", () => {
-    const phoneInput = document.createElement("input");
-    phoneInput.type = "tel";
-    phoneInput.name = "phone";
-    document.body.appendChild(phoneInput);
+    const phoneInput = renderPhoneInput();
 
     setupIntlTelInput("gb", phoneInput);
 
@@ -34,5 +38,28 @@ describe("setupIntlTelInput", () => {
     Object.keys(hiddenFields).forEach((key) => {
       expect(ALLOWED_HIDDEN_FIELDS.has(key)).toBe(true);
     });
+  });
+
+  it("validates each phone input against its own instance", () => {
+    const firstInput = renderPhoneInput();
+    const secondInput = renderPhoneInput();
+
+    setupIntlTelInput("gb", firstInput);
+    setupIntlTelInput("gb", secondInput);
+
+    const [first, second] = intlTelInput.mock.results.map((r) => r.value);
+    first.isValidNumber.mockReturnValue(false);
+
+    firstInput.dispatchEvent(new Event("blur"));
+    secondInput.dispatchEvent(new Event("blur"));
+
+    expect(first.isValidNumber).toHaveBeenCalledTimes(1);
+    expect(second.isValidNumber).toHaveBeenCalledTimes(1);
+    expect(firstInput.closest(".p-form-validation").classList).toContain(
+      "is-error"
+    );
+    expect(secondInput.closest(".p-form-validation").classList).not.toContain(
+      "is-error"
+    );
   });
 });
