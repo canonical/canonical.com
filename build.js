@@ -20,6 +20,9 @@ let entries = {
   "watch-consent-changes": "./static/js/watch-consent-changes.js",
   "events": "./static/js/events.js",
   "in-page-navigation": "./static/js/in-page-navigation.js",
+  "prism": "./static/js/prism.js",
+  "early-careers-animation": "./static/js/early-careers-animation.js",
+  "announcement-bar": "./static/js/announcement-bar.js",
 };
 
 const isDev = process && process.env && process.env.NODE_ENV === "development";
@@ -33,7 +36,7 @@ for (const [key, value] of Object.entries(entries)) {
     nodePaths: [path.resolve(__dirname, "./static/js/src")],
     sourcemap: isDev ? false : true,
     outfile: "static/js/dist/" + key + ".js",
-    target: ["chrome90", "firefox88", "safari14", "edge90"],
+    target: ["chrome90", "firefox88", "safari14.1", "edge90"],
     define: {
       "process.env.NODE_ENV":
         // Explicitly check for 'development' so that this defaults to

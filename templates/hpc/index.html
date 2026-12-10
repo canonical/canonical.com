@@ -1,0 +1,322 @@
+{% extends 'base_index.html' %}
+
+{% from "_macros/vf_hero.jinja" import vf_hero %}
+{% from "_macros/vf_data-spotlight.jinja" import vf_data_spotlight %}
+{% from "_macros/vf_basic-section.jinja" import vf_basic_section %}
+{% from "_macros/vf_equal-heights.jinja" import vf_equal_heights %}
+{% from "_macros/vf_tiered-list.jinja" import vf_tiered_list %}
+{% from "_macros/vf_cta-section.jinja" import vf_cta_section %}
+{% from "_macros/vf_blog.jinja" import vf_blog %}
+
+{% block title %}Charmed HPC | engineered for scale{% endblock %}
+
+{% block meta_description %}
+  Power the next generation of scientific discovery and AI breakthroughs with automated, enterprise-grade open source HPC infrastructure.
+{% endblock %}
+
+{% block meta_keywords %}HPC open source, HPC support, Slurm, Lustre{% endblock %}
+
+{% block meta_copydoc %}
+  https://docs.google.com/document/d/1dzfTpXvPakwSdrgl1eF3abw3xXFAu04LN2_KAl71Hrs/edit
+{% endblock meta_copydoc %}
+
+{% block body_class %}
+  is-paper
+{% endblock body_class %}
+
+{% block content %}
+  {% call(slot) vf_hero(
+    title_text="HPC performance with open source simplicity",
+    subtitle_text="Engineered for scale",
+    layout="50/50",
+    blocks=[
+      {
+        "type": "description",
+        "item": {
+          "type": "text",
+          "content": "Power the next generation of scientific discovery and AI breakthroughs with automated, enterprise-grade open source high performance computing (HPC) infrastructure."
+        }
+      },
+      {
+        "type": "cta-block",
+        "item": {
+          "primary": {
+            "content_html": "Contact our system architects",
+            "attrs": {
+              "href": "/contact-us",
+              "class": "js-invoke-modal",
+              "aria-controls": "hpc-modal"
+            }
+          }
+        }
+      },
+      {
+        "type": "image",
+        "item": {
+          "aspect_ratio": "3-2",
+          "is_cover": true,
+          "attrs": image(
+            url="https://assets.ubuntu.com/v1/fd2ca6a0-hero_img.jpg",
+            alt="",
+            width=1200,
+            height=800,
+            hi_def=True,
+            loading="auto",
+            output_mode="attrs"
+          )
+        }
+      }
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {{ vf_data_spotlight(
+    title={"text": "HPC in numbers"},
+    blocks=[
+      {
+        "stat": "65%",
+        "headline": "Run Slurm",
+        "description": "65% of the TOP500 supercomputers run Slurm<sup>1</sup>"
+      },
+      {
+        "stat": "15,000+",
+        "headline": "Nodes per cluster",
+        "description": "15,000+ nodes can be managed per Slurm cluster<sup>2</sup>"
+      },
+      {
+        "stat": "5m+",
+        "headline": "Cores run Ubuntu",
+        "description": "5m+ TOP500 supercomputer CPU cores are running Ubuntu<sup>3</sup>"
+      }
+    ]
+  ) }}
+
+  {{ vf_basic_section(
+    title={"text": "High performance computing has evolved"},
+    items=[
+      {
+        "type": "description",
+        "item": {
+          "type": "html",
+          "content": "<p>Traditional HPC environments were built for predictable, static simulation workloads. Today, HPC is increasingly shifting into the world of generative AI, machine learning, and massive data pipelines.</p><p>As organizations look to take advantage of HPC for these new workloads, they face a new set of infrastructure challenges:</p>"
+        }
+      },
+      {
+        "type": "list",
+        "item": {
+          "list_items": [
+            {
+              "list_item_type": "bullet",
+              "content": "Managing disparate open source tools across compute, storage, and scheduling incurs significant engineering overhead."
+            },
+            {
+              "list_item_type": "bullet",
+              "content": "Siloed infrastructure for AI workflows and traditional simulations drives up costs and inefficiency."
+            },
+            {
+              "list_item_type": "bullet",
+              "content": "Proprietary stacks can limit hardware choice and scale-out flexibility just when demands are skyrocketing."
+            }
+          ]
+        }
+      }
+    ]
+  ) }}
+
+  {% call(slot) vf_equal_heights(
+    title_text="Introducing Charmed HPC",
+    highlight_images=true,
+    image_aspect_ratio_small="2-3",
+    image_aspect_ratio_medium="2-3",
+    image_aspect_ratio_large="2-3",
+    items=[
+      {
+        "image_html": '<img src="https://assets.ubuntu.com/v1/0a82b9fe-compute.png" class="p-image-container__image" width="284" height="426" alt="" />',
+        "title_text": "Compute",
+        "description_html": "<p>Harnessing massive parallel processing across CPU and GPU architectures.</p>"
+      },
+      {
+        "image_html": '<img src="https://assets.ubuntu.com/v1/26852fb9-storage.png" class="p-image-container__image" width="284" height="426" alt="" />',
+        "title_text": "Storage",
+        "description_html": "<p>Extreme data throughput to eliminate processing bottlenecks.</p>"
+      },
+      {
+        "image_html": '<img src="https://assets.ubuntu.com/v1/ed740343-orchestration.png" class="p-image-container__image" width="284" height="426" alt="" />',
+        "title_text": "Orchestration",
+        "description_html": "<p>Advanced scheduling and workload management to maximize resource utilization.</p>"
+      },
+      {
+        "image_html": '<img src="https://assets.ubuntu.com/v1/ed33f019-integration.png" class="p-image-container__image" width="284" height="426" alt="" />',
+        "title_text": "Integration",
+        "description_html": "<p>Pre-integrated with auxiliary services like observability and identity management, cluster high-availability, and OCI-based scheduling.</p>"
+      }
+    ]
+  ) -%}
+    {%- if slot == 'description' -%}
+      <p>
+        Charmed HPC is a suite of HPC infrastructure management systems that aggregates computing power from many servers (nodes) into a unified cluster to solve complex computational problems.
+      </p>
+      <p>
+        Built on Ubuntu, Charmed HPC ships with hardware- and platform-optimized kernels, integrated drivers, and tooling for the latest AI hardware.
+      </p>
+      <p>
+        Shipped with NVIDIA CUDA, AMD ROCm and DOCA-OFED packages to simplify platform setup and maintenance. Charmed HPC is available for both x64 and ARM architectures. Delivered with a range of support options and up to 15 years of security maintenance for thousands of open source packages.
+      </p>
+      <div class="p-cta-block u-no-padding--bottom">
+        <a href="https://ubuntu.com/hpc/docs/latest/">Read the docs&nbsp;&rsaquo;</a>
+      </div>
+    {%- endif -%}
+  {% endcall %}
+
+  {% call(slot) vf_equal_heights(
+    title_text="Charmed HPC use cases",
+    items=[
+      {
+        "title_text": "Generative AI & machine learning",
+        "description_html": "<p>Deploy GPU-accelerated clusters to train, fine-tune and distill large language models (LLMs) and computer vision systems.</p>"
+      },
+      {
+        "title_text": "Scientific research & simulation",
+        "description_html": "<p>Power computational physics, molecular modeling, climate forecasting, and genomics research with predictable performance.</p>"
+      },
+      {
+        "title_text": "Enterprise",
+        "description_html": "<p>High performance computing helps enterprises deliver across diverse industries including pharma, energy, and manufacturing. Applications range from semiconductor design to energy prospecting to new medicines discovery.</p>"
+      }
+    ]
+  ) -%}
+    {%- if slot == 'description' -%}
+      <p>Built for the world&rsquo;s most demanding workloads.</p>
+    {%- endif -%}
+  {% endcall %}
+
+  {%- call(slot) vf_tiered_list(is_description_full_width_on_desktop=false, is_list_full_width_on_tablet=false) -%}
+    {%- if slot == 'title' -%}
+      <h2>What&rsquo;s included in Charmed HPC?</h2>
+    {%- endif -%}
+
+    {%- if slot == 'description' -%}
+      <p>
+        Canonical delivers popular, widely-adopted open source software with robust security maintenance, support coverage, and advanced operational automation. Our modular portfolio enables you to deploy exactly what your infrastructure requires, with integrated observability and identity management.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_1' -%}
+      <h3 class="p-heading--5">Charmed Slurm</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_1' -%}
+      <p>
+        Automate the deployment, scaling, and day-2 management of Slurm clusters. Seamlessly handle multi-tenant isolation with a highly available workload scheduler and maximize hardware utilization.
+      </p>
+      <div class="p-cta-block">
+        <a href="https://ubuntu.com/hpc/docs/latest/">Learn more about Charmed Slurm&nbsp;&rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_2' -%}
+      <h3 class="p-heading--5">Charmed LustreFS</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_2' -%}
+      <p>
+        Power data-intensive AI and modeling pipelines. Charmed LustreFS delivers the architecture for extreme IOPS and the parallel throughput required by modern compute clusters, backed by automated deployment and operational management.
+      </p>
+      <div class="p-cta-block">
+        <a href="https://ubuntu.com/hpc/docs/latest/">Learn more about Charmed LustreFS&nbsp;&rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_3' -%}
+      <h3 class="p-heading--5">Charmed Ceph</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_3' -%}
+      <p>
+        Efficient long-term online storage for large-to-very large datasets, Charmed Ceph offers a standard Amazon AWS S3 compatible API and comes with the same strong security maintenance, support offerings, and automated operational management as the other elements of the solution.
+      </p>
+      <div class="p-cta-block u-no-padding--bottom">
+        <a href="https://ubuntu.com/ceph/docs">Learn more about Charmed Ceph&nbsp;&rsaquo;</a>
+      </div>
+    {%- endif -%}
+  {%- endcall -%}
+
+  {% call(slot) vf_cta_section(
+    title_text="Architect your HPC infrastructure today.",
+    variant="block",
+    layout="100",
+    blocks=[
+      {
+        "type": "description",
+        "item": {
+          "type": "html",
+          "content": "<p>Contact our engineering team to map out a proof-of-concept or transition your legacy environments to Canonical&rsquo;s HPC stack.</p>"
+        }
+      },
+      {
+        "type": "cta",
+        "item": {
+          "primary": {
+            "content_html": "Schedule a technical consultation",
+            "attrs": {
+              "href": "/contact-us",
+              "class": "js-invoke-modal",
+              "aria-controls": "hpc-modal"
+            }
+          }
+        }
+      }
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {{ vf_blog(
+    title={
+      "text": "From the Canonical blog&nbsp;&rsaquo;" | safe,
+      "link_attrs": {"href": "/blog/tag/hpc"}
+    },
+    template_config={
+      "enabled": True,
+      "template_container_id": "articles",
+      "layout": "4-blocks",
+      "template_id": "template"
+    },
+    padding="deep"
+  ) }}
+
+  <script src="{{ versioned_static('js/modules/latest-news/latest-news.js') }}"
+          nonce="{{ csp_nonce }}"></script>
+  <script nonce="{{ csp_nonce }}">
+    canonicalLatestNews.fetchLatestNews({
+      url: "/blog/latest-news.json",
+      imageClasses: ["p-image-container__image"],
+      limit: "4",
+      tagId: "4062",
+      articlesContainerSelector: "#articles",
+      articleTemplateSelector: "#template",
+      excerptLength: 200,
+      gtmEventLabel: "canonical.com/hpc"
+    })
+  </script>
+
+  <section class="p-section">
+    <hr class="p-rule is-fixed-width" />
+    <div class="grid-row">
+      <div class="grid-col-4">
+        <p class="p-text--small u-text--muted">
+          <sup>1</sup><a class="p-link--soft"
+             href="https://developer.nvidia.com/blog/running-large-scale-gpu-workloads-on-kubernetes-with-slurm/">https://developer.nvidia.com/blog/running-large-scale-gpu-workloads-on-kubernetes-with-slurm/</a>
+          <br />
+          <sup>2</sup><a class="p-link--soft"
+             href="https://slurm.schedmd.com/big_sys.html">https://slurm.schedmd.com/big_sys.html</a>
+          <br />
+          <sup>3</sup><a class="p-link--soft"
+             href="https://top500.org/lists/top500/list/2026/06/">https://top500.org/lists/top500/list/2026/06/</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {{ load_form("/hpc") | safe }}
+
+{% endblock %}
