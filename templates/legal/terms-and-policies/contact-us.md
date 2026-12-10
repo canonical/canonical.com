@@ -463,6 +463,7 @@ defer nonce="{{ csp_nonce }}"></script>
                     <option value="tfa_EquatorialGuinea" id="tfa_EquatorialGuinea" class="">Equatorial Guinea</option>
                     <option value="tfa_Eritrea" id="tfa_Eritrea" class="">Eritrea</option>
                     <option value="tfa_Estonia" id="tfa_Estonia" class="">Estonia</option>
+                    <option value="tfa_Swaziland" id="tfa_Swaziland" class="">Eswatini</option>
                     <option value="tfa_Ethiopia" id="tfa_Ethiopia" class="">Ethiopia</option>
                     <option value="tfa_FalklandIslandsI" id="tfa_FalklandIslandsI" class="">Falkland Islands ( Islas Malvinas )</option>
                     <option value="tfa_FaroeIslands" id="tfa_FaroeIslands" class="">Faroe Islands</option>
@@ -519,7 +520,6 @@ defer nonce="{{ csp_nonce }}"></script>
                     <option value="tfa_Lithuania" id="tfa_Lithuania" class="">Lithuania</option>
                     <option value="tfa_Luxembourg" id="tfa_Luxembourg" class="">Luxembourg</option>
                     <option value="tfa_MacaoSAR" id="tfa_MacaoSAR" class="">Macao SAR</option>
-                    <option value="tfa_MacedoniaFormerY" id="tfa_MacedoniaFormerY" class="">Macedonia, Former Yugoslav Republic of</option>
                     <option value="tfa_Madagascar" id="tfa_Madagascar" class="">Madagascar</option>
                     <option value="tfa_Malawi" id="tfa_Malawi" class="">Malawi</option>
                     <option value="tfa_Malaysia" id="tfa_Malaysia" class="">Malaysia</option>
@@ -553,6 +553,7 @@ defer nonce="{{ csp_nonce }}"></script>
                     <option value="tfa_Niue" id="tfa_Niue" class="">Niue</option>
                     <option value="tfa_NorfolkIsland" id="tfa_NorfolkIsland" class="">Norfolk Island</option>
                     <option value="tfa_NorthKorea" id="tfa_NorthKorea" class="">North Korea</option>
+                    <option value="tfa_MacedoniaFormerY" id="tfa_MacedoniaFormerY" class="">North Macedonia</option>
                     <option value="tfa_NorthernMarianaI" id="tfa_NorthernMarianaI" class="">Northern Mariana Islands</option>
                     <option value="tfa_Norway" id="tfa_Norway" class="">Norway</option>
                     <option value="tfa_Oman" id="tfa_Oman" class="">Oman</option>
@@ -597,7 +598,6 @@ defer nonce="{{ csp_nonce }}"></script>
                     <option value="tfa_Sudan" id="tfa_Sudan" class="">Sudan</option>
                     <option value="tfa_Suriname" id="tfa_Suriname" class="">Suriname</option>
                     <option value="tfa_SvalbardandJanMa" id="tfa_SvalbardandJanMa" class="">Svalbard and Jan Mayen</option>
-                    <option value="tfa_Swaziland" id="tfa_Swaziland" class="">Swaziland</option>
                     <option value="tfa_Sweden" id="tfa_Sweden" class="">Sweden</option>
                     <option value="tfa_Switzerland" id="tfa_Switzerland" class="">Switzerland</option>
                     <option value="tfa_Syria" id="tfa_Syria" class="">Syria</option>
