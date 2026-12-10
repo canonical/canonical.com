@@ -24,8 +24,12 @@ def json_asset_query(file_name):
     try:
         response = requests.get(
             url=f"https://assets.ubuntu.com/v1/{file_name}",
+            timeout=15,
         )
         json = response.json()
+    except requests.exceptions.Timeout:
+        flask.current_app.extensions["sentry"].captureException()
+        return flask.jsonify({"error": "Asset request timed out"}), 504
     except requests.HTTPError:
         flask.current_app.extensions["sentry"].captureException()
         return flask.jsonify({"error": "Asset not found"}), 404
@@ -157,7 +161,11 @@ def build_events_index(engage_docs):
                                     ).km
                                     event["distance"] = round(distance, 2)
                             except Exception:
-                                pass
+                                logger.debug(
+                                    "Could not compute distance for %r",
+                                    location,
+                                    exc_info=True,
+                                )
 
                     # Filter and sort events by distance
                     metadata = [
@@ -622,6 +630,8 @@ def google_ads_verification():
     Serve the Google Ads account-access verification token from the domain
     root. Google fetches /Google-Ads.txt directly and does not reliably
     follow redirects, so this is served in place via a dedicated route.
+    Keep the backing file blank when there is no active access request to
+    avoid publishing an outdated instruction.
     """
     return flask.send_from_directory(
         flask.current_app.static_folder, "files/Google-Ads.txt"
