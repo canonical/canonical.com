@@ -20,10 +20,11 @@
   </template>
 </section>
 
-<script src="{{ versioned_static('js/modules/latest-news/latest-news.js') }}"></script>
+<script src="{{ versioned_static('js/modules/latest-news/latest-news.js') }}" nonce="{{ csp_nonce }}"></script>
 {# djlint:off #}
-<script>
+<script nonce="{{ csp_nonce }}">
   canonicalLatestNews.fetchLatestNews({
+    url: "/blog/latest-news.json",
     articlesContainerSelector: "#ceph-latest",
     articleTemplateSelector: "#ceph-latest-template",
     excerptLength: 180,

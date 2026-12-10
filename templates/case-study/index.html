@@ -2,9 +2,11 @@
 
 {% extends "case-study/base_case-study.html" %}
 
-{% block title %}Case Studies{% endblock %}
+{% block title %}Case studies{% endblock %}
 
-{% block meta_description %}Ubuntu Case Studies{% endblock %}
+{% block meta_description %}
+  Customer case studies from Canonical. Real-world results with Ubuntu, OpenStack, Kubernetes, and IoT solutions.
+{% endblock %}
 
 {% block body_class %}
   is-paper
@@ -97,7 +99,7 @@
   </section>
 {% endif %}
 
-<script>
+<script nonce="{{ csp_nonce }}">
   function clearFilters() {
     window.location.assign("/case-study");
   }
