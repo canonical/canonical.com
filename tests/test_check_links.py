@@ -21,6 +21,7 @@ CONFIG_KEYS = {
     "depth",
     "page_concurrency",
     "timeout",
+    "user_agent",
     "max_retries",
     "insecure",
     "accept",
@@ -52,9 +53,11 @@ class FakeSite:
     def __init__(self, pages):
         self.pages = pages
         self.fetched = []
+        self.user_agents = []
 
-    def fetch_once(self, url, timeout, scope):
+    def fetch_once(self, url, timeout, scope, user_agent=None):
         self.fetched.append(url)
+        self.user_agents.append(user_agent)
         content = self.pages.get(url, 404)
         if content is None:
             return check_links.Page(url, error="timed out")
@@ -278,6 +281,18 @@ class TestCheck(LinkCheckTestCase):
         with self.assertRaises(check_links.CheckError):
             self.run_check({}, site, lychee)
 
+    def test_lychee_missing_raises(self):
+        site = {ROOT: html_page("https://other.org/")}
+        lychee = mock.Mock(run=mock.Mock(side_effect=FileNotFoundError))
+        with self.assertRaises(check_links.CheckError):
+            self.run_check({}, site, lychee)
+
+    def test_user_agent_follows_the_config(self):
+        site = {ROOT: html_page(f"{ROOT}/a"), f"{ROOT}/a": html_page()}
+        config = {"user_agent": "test agent"}
+        self.run_check(config, site, FakeLychee({}))
+        self.assertEqual(set(self.site.user_agents), {"test agent"})
+
     def test_flags_follow_the_config(self):
         site = {ROOT: html_page("https://other.org/")}
         config = {
@@ -391,7 +406,7 @@ class TestCollect(LinkCheckTestCase):
         site = {ROOT: html_page(f"{ROOT}/a")}
         attempts = []
 
-        def flaky(url, timeout, scope):
+        def flaky(url, timeout, scope, user_agent=None):
             attempts.append(url)
             if url == f"{ROOT}/a" and attempts.count(url) <= 3:
                 return check_links.Page(url, error="timed out")

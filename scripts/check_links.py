@@ -22,6 +22,8 @@ CONFIG is a JSON file (see .lychee/) with these keys, all optional:
                            page in scope is fetched.
     page_concurrency       How many pages are fetched at once (default 4).
     timeout                Request timeout in seconds (default 20).
+    user_agent             The User-Agent sent when fetching pages and
+                           sitemaps.
     max_retries            Lychee's retries of a failed request (default 3).
     insecure               Do not verify TLS certificates.
     accept                 Status codes that count as working, in lychee's
@@ -84,7 +86,8 @@ FETCH_RETRY_DELAY = 5
 PAGE_RETRY_DELAY = 10
 PROGRESS_EVERY = 100
 MAX_PAGE_BYTES = 5_000_000
-USER_AGENT = "Mozilla/5.0 (compatible; ubuntu.com link checker)"
+# Used when the config has no "user_agent".
+USER_AGENT = "Mozilla/5.0 (compatible; Canonical link checker)"
 # Status codes that may go away when a page is fetched again.
 TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
 # The attributes whose URLs are checked, as LinkChecker and muffet did.
@@ -173,7 +176,7 @@ def in_scope(url, scope):
     )
 
 
-def fetch(url, timeout, scope=None):
+def fetch(url, timeout, scope=None, user_agent=USER_AGENT):
     """Fetch a page, trying again on network errors and transient statuses.
 
     With a scope, the body is only read for an HTML page in scope, as only
@@ -181,7 +184,7 @@ def fetch(url, timeout, scope=None):
     """
     page = None
     for attempt in range(1, FETCH_ATTEMPTS + 1):
-        page = fetch_once(url, timeout, scope)
+        page = fetch_once(url, timeout, scope, user_agent)
         transient = page.status is None or page.status in TRANSIENT_STATUSES
         if not transient or attempt == FETCH_ATTEMPTS:
             return page
@@ -189,8 +192,8 @@ def fetch(url, timeout, scope=None):
     return page
 
 
-def fetch_once(url, timeout, scope):
-    request = Request(url, headers={"User-Agent": USER_AGENT})
+def fetch_once(url, timeout, scope, user_agent=USER_AGENT):
+    request = Request(url, headers={"User-Agent": user_agent})
     try:
         with urlopen(request, timeout=timeout) as response:
             page = Page(response.geturl(), response.status)
@@ -204,11 +207,11 @@ def fetch_once(url, timeout, scope):
         return Page(url, error=str(error) or type(error).__name__)
 
 
-def sitemap_urls(url, timeout, seen=None):
+def sitemap_urls(url, timeout, seen=None, user_agent=USER_AGENT):
     """The page URLs listed in a sitemap, following sitemap indexes."""
     seen = set() if seen is None else seen
     seen.add(url)
-    page = fetch(url, timeout)
+    page = fetch(url, timeout, user_agent=user_agent)
     if not page.ok:
         raise CheckError(f"could not fetch {url}: {page.error or page.status}")
     try:
@@ -227,7 +230,7 @@ def sitemap_urls(url, timeout, seen=None):
     urls = []
     for location in locations:
         if location not in seen:
-            urls += sitemap_urls(location, timeout, seen)
+            urls += sitemap_urls(location, timeout, seen, user_agent)
     return urls
 
 
@@ -243,6 +246,7 @@ def collect(config, url):
     """
     scope = config.get("scope", url)
     timeout = config.get("timeout", 20)
+    user_agent = config.get("user_agent", USER_AGENT)
     patterns = [re.compile(p) for p in config.get("exclude", [])]
     parents = {}
 
@@ -254,7 +258,9 @@ def collect(config, url):
     depth = config.get("depth")
     if config.get("sitemap"):
         log(f"Reading the sitemap {config['sitemap']}")
-        listed = sitemap_urls(config["sitemap"], timeout)
+        listed = sitemap_urls(
+            config["sitemap"], timeout, user_agent=user_agent
+        )
         for page_url in dict.fromkeys(map(without_fragment, listed)):
             if page_url != root and wanted(page_url):
                 level.append(page_url)
@@ -264,7 +270,7 @@ def collect(config, url):
     fetched = itertools.count(1)
 
     def fetch_logged(page_url):
-        page = fetch(page_url, timeout, scope)
+        page = fetch(page_url, timeout, scope, user_agent)
         count = next(fetched)
         if count % PROGRESS_EVERY == 0:
             log(f"Fetched {count} page(s)")
@@ -278,7 +284,9 @@ def collect(config, url):
             log(f"Fetching {len(level)} page(s) at depth {current_depth}")
             next_level = []
             pages = list(pool.map(fetch_logged, level))
-            pages = retry_unreachable(level, pages, timeout, scope, root)
+            pages = retry_unreachable(
+                level, pages, timeout, scope, root, user_agent
+            )
             for page_url, page in zip(level, pages):
                 if not page.ok:
                     # Lychee checks it with the other links.
@@ -302,7 +310,9 @@ def collect(config, url):
     }
 
 
-def retry_unreachable(urls, pages, timeout, scope, root):
+def retry_unreachable(
+    urls, pages, timeout, scope, root, user_agent=USER_AGENT
+):
     """Fetch the pages that had network errors again, or raise CheckError."""
     unreachable = [
         i
@@ -318,7 +328,7 @@ def retry_unreachable(urls, pages, timeout, scope, root):
     time.sleep(PAGE_RETRY_DELAY)
     pages = list(pages)
     for i in unreachable:
-        pages[i] = page = fetch(urls[i], timeout, scope)
+        pages[i] = page = fetch(urls[i], timeout, scope, user_agent)
         if page.status is None or (urls[i] == root and not page.ok):
             raise CheckError(
                 f"could not fetch {urls[i]}: {page.error or page.status}"
@@ -368,11 +378,14 @@ def run_lychee(urls, flags, accept_timeouts=False, ignored=()):
             f.write("<!doctype html>\n")
             for url in urls:
                 f.write(f'<a href="{html.escape(url)}"></a>\n')
-        process = subprocess.run(
-            ["lychee", *flags, f"--output={output_path}", links_path],
-            capture_output=True,
-            text=True,
-        )
+        try:
+            process = subprocess.run(
+                ["lychee", *flags, f"--output={output_path}", links_path],
+                capture_output=True,
+                text=True,
+            )
+        except OSError as error:
+            raise CheckError(f"could not run lychee: {error}") from error
         # Lychee exits 2 when it finds broken links.
         if process.returncode not in (0, 2):
             raise CheckError(process.stderr.strip() or "lychee failed")
