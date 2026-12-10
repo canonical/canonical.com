@@ -115,13 +115,14 @@
       } else {
         document.body.style.overflow = "auto";
         modal.style.display = "none";
+        document.removeEventListener("focus", trapFocus, true);
+        document.removeEventListener("click", handleModalClick);
+        currentDialog = null;
         if (focusAfterClose && focusAfterClose.focus) {
           focusAfterClose.focus();
         }
-        document.removeEventListener("focus", trapFocus, true);
-        document.removeEventListener("click", handleModalClick);
+        focusAfterClose = null;
         updateHash("");
-        currentDialog = null;
       }
     }
   }
@@ -148,11 +149,14 @@
     if (isModalTrigger || isCloseButton) {
       e.preventDefault();
 
-      const targetControls = target.getAttribute("aria-controls");
+      // Read aria-controls from the trigger itself: the click target may be
+      // a child element, such as a heading wrapped in a trigger link.
+      const controlElement = isModalTrigger || isCloseButton;
+      const targetControls = controlElement.getAttribute("aria-controls");
       const toggleValue = Boolean(isModalTrigger);
       toggleModal(
         document.getElementById(targetControls),
-        e.target,
+        controlElement,
         toggleValue
       );
 
@@ -166,8 +170,9 @@
   // Handle Pagination
   let contactIndex = 1;
   const contactModal = document.querySelector(".p-modal");
-  const modalPaginationButtons = contactModal.querySelectorAll(".pagination a");
-  const paginationContent = contactModal.querySelectorAll(".js-pagination");
+  const modalPaginationButtons =
+    contactModal?.querySelectorAll(".pagination a");
+  const paginationContent = contactModal?.querySelectorAll(".js-pagination");
 
   function setState(index) {
     contactIndex = index;
@@ -175,7 +180,7 @@
   }
 
   function render() {
-    if (paginationContent.length) {
+    if (paginationContent?.length) {
       const currentContent = contactModal.querySelector(
         ".js-pagination--" + contactIndex
       );
@@ -186,7 +191,7 @@
     }
   }
 
-  modalPaginationButtons.forEach(function (modalPaginationButton) {
+  modalPaginationButtons?.forEach(function (modalPaginationButton) {
     modalPaginationButton.addEventListener("click", function (e) {
       e.preventDefault();
       /** @type {HTMLElement} */
@@ -237,8 +242,10 @@ function validateCheckbox(event, fieldsetId) {
 }
 
 function getCustomFields(event) {
+  /** @type {HTMLFormElement} */
+  const form = event.currentTarget;
   var message = "";
-  var formFields = document.querySelectorAll(".js-formfield");
+  var formFields = form.querySelectorAll(".js-formfield");
 
   formFields.forEach(function (formField) {
     // Only include form fields in the message payload that have the class js-formfield
@@ -268,7 +275,9 @@ function getCustomFields(event) {
           /** @type {HTMLSelectElement} */
           const selectInput = input;
           message +=
-            selectInput.options[selectInput.selectedIndex]?.textContent + comma + " ";
+            selectInput.options[selectInput.selectedIndex]?.textContent +
+            comma +
+            " ";
           break;
         case "radio":
           /** @type {HTMLInputElement} */
@@ -328,7 +337,7 @@ function getCustomFields(event) {
     message += "\r\n\r\n";
   });
 
-  const radioFieldsets = document.querySelectorAll(".js-remove-radio-names");
+  const radioFieldsets = form.querySelectorAll(".js-remove-radio-names");
   if (radioFieldsets.length > 0) {
     radioFieldsets.forEach((radioFieldset) => {
       const radioInputs = radioFieldset.querySelectorAll("input[type='radio']");
@@ -338,9 +347,7 @@ function getCustomFields(event) {
     });
   }
 
-  const checkboxFieldsets = document.querySelectorAll(
-    ".js-remove-checkbox-names"
-  );
+  const checkboxFieldsets = form.querySelectorAll(".js-remove-checkbox-names");
   if (checkboxFieldsets.length > 0) {
     checkboxFieldsets.forEach((checkboxFieldset) => {
       const checkboxInputs = checkboxFieldset.querySelectorAll(
@@ -353,12 +360,14 @@ function getCustomFields(event) {
   }
 
   /** @type {HTMLTextAreaElement} */
-  const textarea = document.getElementById("Comments_from_lead__c");
+  const textarea = form.querySelector("#Comments_from_lead__c");
   textarea.value = message;
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll("[data-js-form-custom-fields]").forEach(function (form) {
-    form.addEventListener("submit", getCustomFields);
-  });
+  document
+    .querySelectorAll("[data-js-form-custom-fields]")
+    .forEach(function (form) {
+      form.addEventListener("submit", getCustomFields);
+    });
 });

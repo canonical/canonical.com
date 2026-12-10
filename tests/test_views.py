@@ -5,6 +5,7 @@ import requests
 import datetime
 import tempfile
 from pathlib import Path
+from webapp.app import app
 from webapp.views import (
     json_asset_query,
     build_events_index,
@@ -35,7 +36,7 @@ class TestViews(unittest.TestCase):
             result = json_asset_query("test.json")
             self.assertEqual(result.get_json(), {"key": "value"})
             mock_get.assert_called_once_with(
-                url="https://assets.ubuntu.com/v1/test.json"
+                url="https://assets.ubuntu.com/v1/test.json", timeout=15
             )
 
     @patch("webapp.views.requests.get")
@@ -168,6 +169,7 @@ class TestViews(unittest.TestCase):
                 "topic_name": "Ubuntu Release Event",
                 "event_location": "San Francisco",
                 "event_date": "15/02/2027",
+                "path": "/engage/event-1",
             },
             {
                 "topic_name": "Kubernetes Workshop",
@@ -189,6 +191,10 @@ class TestViews(unittest.TestCase):
             metadata = call_kwargs["metadata"]
             self.assertEqual(len(metadata), 1)
             self.assertEqual(metadata[0]["topic_name"], "Ubuntu Release Event")
+            self.assertEqual(
+                metadata[0]["path"],
+                "https://ubuntu.com/engage/event-1",
+            )
 
     @patch("webapp.views.flask.render_template")
     def test_events_index_filters_past_events(self, mock_render_template):
@@ -567,6 +573,39 @@ class TestViews(unittest.TestCase):
             self.assertIn("utm_medium:test2", updated_html)
 
 
+class TestJsonAssetRouteTimeouts(unittest.TestCase):
+    """
+    Exercise /asset/<file_name> on the real app, so that a timeout which
+    escapes the view reaches the app-wide blog handlers and fails the test
+    """
+
+    def setUp(self):
+        app.testing = True
+        self.client = app.test_client()
+
+    def _assert_handled_locally(self, timeout_error):
+        mock_sentry = MagicMock()
+
+        with patch(
+            "webapp.views.requests.get",
+            side_effect=timeout_error("timed out"),
+        ), patch.dict(app.extensions, {"sentry": mock_sentry}):
+            response = self.client.get("/asset/test.json")
+
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(response.content_type, "application/json")
+        self.assertEqual(
+            response.get_json(), {"error": "Asset request timed out"}
+        )
+        mock_sentry.captureException.assert_called_once()
+
+    def test_read_timeout_returns_json_504(self):
+        self._assert_handled_locally(requests.exceptions.ReadTimeout)
+
+    def test_connect_timeout_returns_json_504(self):
+        self._assert_handled_locally(requests.exceptions.ConnectTimeout)
+
+
 class TestKnowledgeSections(unittest.TestCase):
     """Test suite for get_knowledge_sections function using real files"""
 
@@ -760,7 +799,13 @@ context:
             self.assertEqual(len(sections[0]["articles"]), 2)
 
             # Verify structure of returned dict
-            expected_keys = {"slug", "title", "description", "articles"}
+            expected_keys = {
+                "slug",
+                "title",
+                "description",
+                "articles",
+                "last_modified",
+            }
             self.assertEqual(set(sections[0].keys()), expected_keys)
 
     def test_multiple_sections(self):
