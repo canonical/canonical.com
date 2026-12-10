@@ -78,6 +78,7 @@ from webapp.greenhouse import Greenhouse, HarvestV3
 from webapp.handlers import init_handlers
 from webapp import llms
 from webapp.blog_sitemap import build_blog_sitemap
+from webapp.sitemap_filter import generate_sitemap, scan_sitemap_tree
 from webapp.navigation import (
     build_navigation,
     get_current_page_bubble,
@@ -1604,7 +1605,7 @@ def build_sitemap_tree(exclude_paths=None):
         directory_path = os.getcwd() + "/templates"
         base_url = "https://canonical.com"
         try:
-            xml_sitemap = directory_parser.generate_sitemap(
+            xml_sitemap = generate_sitemap(
                 directory_path, base_url, exclude_paths=exclude_paths
             )
             if xml_sitemap:
@@ -1670,7 +1671,7 @@ def build_sitemap_tree(exclude_paths=None):
 def get_sitemaps_tree():
     try:
         templates_path = os.getcwd() + "/templates"
-        tree = directory_parser.scan_directory(
+        tree = scan_sitemap_tree(
             templates_path, exclude_paths=DYNAMIC_SITEMAPS
         )
     except Exception as e:

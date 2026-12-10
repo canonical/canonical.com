@@ -15,8 +15,11 @@ CANONICAL_QUERY_PARAMS = frozenset(
 # spam link create an indexable variant of any page.
 NUMERIC_QUERY_PARAMS = frozenset({"page", "month", "year"})
 
-# Paths served with X-Robots-Tag: noindex.
-NOINDEX_PATHS = frozenset({"/search"})
+# Paths served with X-Robots-Tag: noindex. /navigation is the no-JS menu that
+# every page links to; it must be crawlable for the header to be seen.
+NOINDEX_PATHS = frozenset(
+    {"/search", "/navigation", "/navigation/navigation-nojs"}
+)
 
 # Values that select the same content as omitting the parameter, so ?page=1
 # shares the canonical of the base URL.
