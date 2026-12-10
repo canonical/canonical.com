@@ -18,6 +18,10 @@ NUMERIC_QUERY_PARAMS = frozenset({"page", "month", "year"})
 # Paths served with X-Robots-Tag: noindex.
 NOINDEX_PATHS = frozenset({"/search"})
 
+# Values that select the same content as omitting the parameter, so ?page=1
+# shares the canonical of the base URL.
+DEFAULT_QUERY_PARAM_VALUES = {"page": 1}
+
 
 def canonical_url():
     """The request URL without its query string, plus allowlisted params.
@@ -35,6 +39,10 @@ def canonical_url():
             if not value:
                 continue
             if key in NUMERIC_QUERY_PARAMS and not value.isdecimal():
+                continue
+            if value.isdecimal() and DEFAULT_QUERY_PARAM_VALUES.get(
+                key
+            ) == int(value):
                 continue
             params.append((key, value))
 

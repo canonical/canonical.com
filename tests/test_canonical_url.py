@@ -42,10 +42,39 @@ class TestCanonicalUrl(unittest.TestCase):
         )
 
     def test_careers_filters_are_not_canonical_variants(self):
-        self.assertEqual(
-            canonical_for("/careers/all?filter=engineering&search=x"),
-            "https://canonical.com/careers/all",
-        )
+        for query in (
+            "filter=Support%20Engineering",
+            "filter=Support+Engineering",
+            "filter=engineering&search=x",
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(
+                    canonical_for("/careers/all?" + query),
+                    "https://canonical.com/careers/all",
+                )
+
+    def test_first_page_canonicalises_to_the_base_url(self):
+        for path, expected in (
+            (
+                "/blog/latest-news?page=1",
+                "https://canonical.com/blog/latest-news",
+            ),
+            ("/case-study?page=01", "https://canonical.com/case-study"),
+            (
+                "/case-study?page=1&language=de",
+                "https://canonical.com/case-study?language=de",
+            ),
+            (
+                "/case-study?page=2",
+                "https://canonical.com/case-study?page=2",
+            ),
+            (
+                "/case-study?tag=abc",
+                "https://canonical.com/case-study?tag=abc",
+            ),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(canonical_for(path), expected)
 
     def test_rendered_page_uses_the_canonical(self):
         app.testing = True
