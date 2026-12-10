@@ -1,0 +1,46 @@
+# Configuration for the visual regression tooling (scripts/visual/, driven by
+# .github/workflows/visual-regression.yaml). See .github/VISUAL-REGRESSION.md.
+#
+# The defaults live in scripts/visual/config.js; this file only overrides them.
+
+widths: [375, 1280]
+viewport_height: 1024
+concurrency: 4
+
+browser:
+  channel: chrome
+
+network:
+  # Hosts that contribute to rendering and must load from the real network.
+  # Their responses are fetched once per run and replayed to both sides, so
+  # the base and PR captures see identical bytes. Everything else (tag
+  # managers, analytics, video embeds) is served as an empty 200.
+  allow_hosts:
+    - assets.ubuntu.com
+    - res.cloudinary.com
+    - cdn.jsdelivr.net
+  stubs:
+    # The homepage pulls "latest news" cards from the live blog; a fixture
+    # keeps both captures identical (the block is masked as well).
+    - url: "**/blog/latest-news.json*"
+      fixture: tests/visual/fixtures/latest-news.json
+
+# Changes the HTML pre-filter cannot see through. Any match forces a full
+# capture of every route: Python views can swap template values, static JSON
+# (Lottie animations) is loaded by JavaScript, and lockfile bumps change
+# rendering without changing any template.
+force_full_capture_paths:
+  - webapp/**
+  - requirements.txt
+  - static/json/**
+  - static/images/**
+  - static/files/**
+  - build.js
+  - scripts/build-modules.sh
+  - scripts/visual/**
+  - visual-regression.yaml
+  - test-links.yaml
+  - package.json
+  - yarn.lock
+  - .github/actions/visual-gate/**
+  - .github/workflows/visual-regression*.yaml

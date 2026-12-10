@@ -1,0 +1,111 @@
+# Records a manual visual regression approval: adding the
+# "visual-changes-approved" label to a PR (by someone with write access) marks
+# the current commit as reviewed. Approval applies to one commit; a new push
+# invalidates it, and the report workflow removes the label.
+#
+# The workflow never checks out PR code: it only reads the event payload and
+# creates a sparse checkout of the default branch for the comment marker
+# helper.
+#
+# zizmor: ignore[dangerous-triggers] -- no PR code is checked out, only the
+# default-branch marker helper; the label sender's permission is verified
+# before anything is recorded.
+#
+# See .github/VISUAL-REGRESSION.md.
+
+name: Visual regression approval
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: visual-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: >-
+      github.repository == 'canonical/canonical.com' &&
+      github.event.label.name == 'visual-changes-approved'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the sender for write access
+        id: permission
+        env:
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+          permission=$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${SENDER}/permission" --jq '.permission' 2>/dev/null || echo none)
+          case "${permission}" in
+            admin|maintain|write)
+              echo "allowed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "allowed=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::${SENDER} does not have write access; ignoring the approval label."
+              ;;
+          esac
+
+      - name: Checkout the marker helper
+        if: steps.permission.outputs.allowed == 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/visual/marker.js
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Record the approval
+        if: steps.permission.outputs.allowed == 'true'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SENDER: ${{ github.event.sender.login }}
+          APP_LOGIN: github-actions[bot]
+        run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/comments.jsonl"
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate --jq '.[]' > "$RUNNER_TEMP/comments.jsonl" || true
+          node scripts/visual/marker.js find \
+            --comments "$RUNNER_TEMP/comments.jsonl" \
+            --login "${APP_LOGIN}" \
+            --json-out "$RUNNER_TEMP/approval.json" \
+            --body-out "$RUNNER_TEMP/sticky-body.md"
+          node scripts/visual/marker.js set-approval \
+            --body "$RUNNER_TEMP/sticky-body.md" \
+            --sha "${HEAD_SHA}" \
+            --by "${SENDER}" \
+            --out "$RUNNER_TEMP/comment-body.md"
+          comment_id=$(jq -r '.comment_id // empty' "$RUNNER_TEMP/approval.json")
+          if [ -n "${comment_id}" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+              -F body=@- < "$RUNNER_TEMP/comment-body.md"
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              -F body=@- < "$RUNNER_TEMP/comment-body.md"
+          fi
+          echo "Recorded approval of ${HEAD_SHA} by ${SENDER}"
+
+      - name: Set the commit status
+        if: steps.permission.outputs.allowed == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SENDER: ${{ github.event.sender.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state=success \
+            -f context=visual-regression \
+            -f description="Approved by ${SENDER}" \
+            -f target_url="https://github.com/${GITHUB_REPOSITORY}/pull/${PR_NUMBER}"

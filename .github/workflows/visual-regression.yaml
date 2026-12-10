@@ -1,0 +1,211 @@
+# Visual regression capture: compares Playwright screenshots of the PR with
+# its base commit, both served locally. The report workflow
+# (.github/workflows/visual-regression-report.yaml) publishes the result.
+#
+# This workflow never receives secrets and runs with a read-only token, so it
+# is safe for fork PRs; it replaces Percy's pull_request_target checkout of
+# untrusted code. The run is advisory while the judging agent is built.
+#
+# See .github/VISUAL-REGRESSION.md.
+
+name: Visual regression
+run-name: Visual regression for ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base commit, branch or tag to compare against
+        required: true
+        type: string
+      head:
+        description: Commit, branch or tag to compare
+        required: true
+        type: string
+      full:
+        description: Capture every route, skipping the HTML pre-filter
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: visual-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Decide whether to run
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      should_run: ${{ steps.gate.outputs.should_run }}
+      full: ${{ steps.gate.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/visual-gate
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - id: gate
+        uses: ./.github/actions/visual-gate
+        with:
+          dispatch_full: ${{ inputs.full || false }}
+
+      - name: Upload gate decision
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.gate.outputs.gate_file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  capture:
+    name: Capture and compare
+    needs: gate
+    if: needs.gate.result == 'success' && needs.gate.outputs.should_run == 'true'
+    # Pinned: Playwright ships against ubuntu-24.04 (see playwright.yaml).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the PR
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          ref: ${{ inputs.head }}
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 0 || 2 }}
+          persist-credentials: false
+
+      - name: Resolve base and head commits
+        id: commits
+        env:
+          DISPATCHED: ${{ github.event_name == 'workflow_dispatch' }}
+          BASE_REF: ${{ inputs.base }}
+          HEAD_REF: ${{ inputs.head }}
+        run: |
+          set -euo pipefail
+          cd pr
+          if [ "${DISPATCHED}" = "true" ]; then
+            resolve() {
+              git rev-parse --verify --quiet "${1}^{commit}" \
+                || git rev-parse --verify --quiet "origin/${1}^{commit}"
+            }
+            BASE_SHA="$(resolve "${BASE_REF}")"
+            HEAD_SHA="$(resolve "${HEAD_REF}")"
+            if [ -z "${BASE_SHA}" ] || [ -z "${HEAD_SHA}" ]; then
+              echo "Could not resolve the requested refs (base=${BASE_REF}, head=${HEAD_REF})" >&2
+              exit 1
+            fi
+            git checkout --detach "${HEAD_SHA}"
+          else
+            # The merge commit: HEAD^1 is the current base, so the diff is
+            # exactly what this PR changes.
+            HEAD_SHA="$(git rev-parse HEAD)"
+            BASE_SHA="$(git rev-parse HEAD^1)"
+          fi
+          echo "base_sha=${BASE_SHA}" >> "$GITHUB_OUTPUT"
+          echo "head_sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Add the base worktree
+        env:
+          BASE_SHA: ${{ steps.commits.outputs.base_sha }}
+        run: git -C pr worktree add --detach "$GITHUB_WORKSPACE/base" "$BASE_SHA"
+
+      - name: Write the changed files list
+        env:
+          BASE_SHA: ${{ steps.commits.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.commits.outputs.head_sha }}
+        run: |
+          git -C pr diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
+          wc -l < "$RUNNER_TEMP/changed-files.txt"
+
+      - name: Write the PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "${PR_BODY:-}" > "$RUNNER_TEMP/pr-body.txt"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: pr/yarn.lock
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pr/requirements.txt
+
+      - name: Install, build and start both servers
+        env:
+          BASE_DIR: ${{ github.workspace }}/base
+          PR_DIR: ${{ github.workspace }}/pr
+          LOG_DIR: ${{ runner.temp }}
+        run: bash pr/scripts/visual/serve-pair.sh
+
+      - name: Run the visual comparison
+        env:
+          FULL: ${{ needs.gate.outputs.full }}
+          BASE_SHA: ${{ steps.commits.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.commits.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          args=(
+            --base http://localhost:8002
+            --pr http://localhost:8003
+            --base-dir base
+            --head-dir pr
+            --out visual-output
+            --changed-files "$RUNNER_TEMP/changed-files.txt"
+            --pr-body-file "$RUNNER_TEMP/pr-body.txt"
+            --base-sha "$BASE_SHA"
+            --head-sha "$HEAD_SHA"
+          )
+          if [ "${FULL}" = "true" ]; then
+            args+=(--full)
+          fi
+          node pr/scripts/visual/run.js "${args[@]}"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: visual-output/visual-report.html
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the results bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-results
+          path: |
+            visual-output/manifest.json
+            visual-output/composites
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-snapshots
+          path: visual-output/snapshots
+          if-no-files-found: ignore
+          retention-days: 14

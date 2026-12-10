@@ -1,0 +1,25 @@
+# Visual regression integration test: two tiny static sites with known
+# differences. See tests/visual/run-integration.js.
+#
+# Paths are resolved relative to this file.
+
+widths: [375, 1280]
+concurrency: 2
+routes_file: test-links.yaml
+always_capture: []
+
+browser:
+  channel: chrome
+
+network:
+  allow_hosts: []
+  stubs: []
+
+stabilise:
+  settle_ms: 100
+  max_attempts: 3
+
+force_full_capture_paths: []
+
+diff:
+  confirm_changes: true

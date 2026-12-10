@@ -1,0 +1,227 @@
+# Publishes the result of the visual regression capture: one sticky comment
+# and one commit status per PR. Runs on workflow_run in the base repository
+# with a writable token, and never checks out or executes PR code: the
+# checkout is a sparse, default-branch copy of the reporting scripts, and the
+# downloaded artifacts are treated as data (validated by
+# scripts/visual/manifest.js validateManifest).
+#
+# The Copilot judging step will plug in between "Decide" and "Render" by
+# feeding a judgement.json into scripts/visual/decide.js.
+#
+# zizmor: ignore[dangerous-triggers] -- no artifacts or PR refs are checked
+# out; the workflow only reads validated JSON and calls the GitHub API.
+#
+# See .github/VISUAL-REGRESSION.md.
+
+name: Visual regression report
+
+on:
+  workflow_run:
+    workflows: ["Visual regression"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: visual-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.repository == 'canonical/canonical.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout the reporting scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/visual/manifest.js
+            scripts/visual/decide.js
+            scripts/visual/comment.js
+            scripts/visual/marker.js
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Download the gate decision
+        id: gate_download
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: visual-gate.json
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: artifacts/gate
+
+      - name: Download the results
+        id: results_download
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: visual-results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: artifacts/results
+
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HEAD_BRANCH}" ]; then
+            echo "number=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          owner="${HEAD_REPO%%/*}"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+            -f head="${owner}:${HEAD_BRANCH}" -f state=open --paginate \
+            --jq '.[]' > "$RUNNER_TEMP/pulls.jsonl" || true
+          number=$(jq -r --arg sha "${HEAD_SHA}" 'select(.head.sha == $sha) | .number' "$RUNNER_TEMP/pulls.jsonl" | head -n1)
+          echo "number=${number:-}" >> "$GITHUB_OUTPUT"
+
+      - name: Read the approval marker and the label
+        id: approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          APP_LOGIN: github-actions[bot]
+        run: |
+          set -euo pipefail
+          echo '{"comment_id": null, "approved_sha": null, "approved_by": null}' > "$RUNNER_TEMP/approval.json"
+          echo "label_present=false" >> "$GITHUB_OUTPUT"
+          if [ -z "${PR_NUMBER}" ]; then
+            exit 0
+          fi
+          : > "$RUNNER_TEMP/comments.jsonl"
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --paginate --jq '.[]' > "$RUNNER_TEMP/comments.jsonl" || true
+          node scripts/visual/marker.js find \
+            --comments "$RUNNER_TEMP/comments.jsonl" \
+            --login "${APP_LOGIN}" \
+            --json-out "$RUNNER_TEMP/approval.json" \
+            --body-out "$RUNNER_TEMP/sticky-body.md" || true
+          if gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels" --jq '.[].name' | grep -qx 'visual-changes-approved'; then
+            echo "label_present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the context
+        env:
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          LABEL_PRESENT: ${{ steps.approval.outputs.label_present }}
+          REQUIRE_APPROVAL: ${{ vars.VISUAL_REQUIRE_APPROVAL == 'true' }}
+        run: |
+          set -euo pipefail
+          report_url=""
+          artifact_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.name == "visual-report.html") | .id' | head -n1 || true)
+          if [ -n "${artifact_id}" ]; then
+            report_url="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts/${artifact_id}"
+          fi
+          approved=$(jq -c '{sha: .approved_sha, by: .approved_by}' "$RUNNER_TEMP/approval.json")
+          jq -n \
+            --arg conclusion "${CONCLUSION}" \
+            --arg run_url "${RUN_URL}" \
+            --arg head_sha "${HEAD_SHA}" \
+            --arg pr_number "${PR_NUMBER}" \
+            --arg report_url "${report_url}" \
+            --argjson approved "${approved}" \
+            --argjson label_present "${LABEL_PRESENT}" \
+            --argjson require_approval "${REQUIRE_APPROVAL}" \
+            '{
+              conclusion: $conclusion,
+              run_url: $run_url,
+              head_sha: $head_sha,
+              pr_number: ($pr_number | if . == "" then null else tonumber end),
+              report_url: ($report_url | if . == "" then null else . end),
+              approved: $approved,
+              label_present: $label_present,
+              require_approval: $require_approval
+            }' > context.json
+          cat context.json
+
+      - name: Decide
+        run: |
+          node scripts/visual/decide.js \
+            --gate artifacts/gate/visual-gate.json \
+            --manifest artifacts/results/manifest.json \
+            --context context.json \
+            --out decision.json
+
+      - name: Render the PR comment
+        run: |
+          node scripts/visual/comment.js \
+            --decision decision.json \
+            --manifest artifacts/results/manifest.json \
+            --context context.json \
+            --out comment.md
+
+      - name: Post or update the sticky comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PR_NUMBER}" ] || [ ! -s comment.md ]; then
+            echo "No comment to post"
+            exit 0
+          fi
+          comment_id=$(jq -r '.comment_id // empty' "$RUNNER_TEMP/approval.json")
+          if [ -n "${comment_id}" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+              -F body=@- < comment.md
+            echo "Updated comment ${comment_id}"
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              -F body=@- < comment.md
+            echo "Posted a new sticky comment"
+          fi
+
+      - name: Set the commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          state=$(jq -r '.state // "none"' decision.json)
+          if [ "${state}" = "none" ] || [ "${state}" = "null" ]; then
+            echo "No status to set"
+            exit 0
+          fi
+          description=$(jq -r '.description' decision.json)
+          target_url=$(jq -r '.report_url // .run_url // empty' context.json)
+          args=(
+            -f "state=${state}"
+            -f context=visual-regression
+            -f "description=${description}"
+          )
+          if [ -n "${target_url}" ]; then
+            args+=(-f "target_url=${target_url}")
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" "${args[@]}"
+          echo "Set ${state}: ${description}"
+
+      - name: Expire a stale approval label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          if [ "$(jq -r '.expire_label' decision.json)" != "true" ] || [ -z "${PR_NUMBER}" ]; then
+            exit 0
+          fi
+          gh api --method DELETE "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels/visual-changes-approved" \
+            && echo "Removed the stale visual-changes-approved label" \
+            || true
