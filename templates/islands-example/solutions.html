@@ -1,0 +1,18 @@
+{% extends 'islands-example/_layout.html' %}
+
+{# /solutions rebuilt as a Svelte island: static/js/islands/islands/SolutionsPage.svelte. #}
+
+{% block title %}Open source solutions | Svelte islands example{% endblock %}
+
+{% block meta_description %}
+  Discover Canonical's open source solutions. Cost-effective, composable, and completely under your control. From the OS to AI applications and MLOps.
+{% endblock %}
+
+{% block body_class %}is-dark{% endblock %}
+
+{% block content %}
+  {{ island("solutions-page") }}
+  {% if island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}
