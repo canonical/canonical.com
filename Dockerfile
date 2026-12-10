@@ -47,10 +47,6 @@ COPY --from=build-css /srv/static/css static/css
 COPY --from=build-js /srv/static/js static/js
 COPY --from=build-js /srv/node_modules/vanilla-framework/templates node_modules/vanilla-framework/templates
 
-# Set revision ID
-ARG BUILD_ID
-ENV TALISKER_REVISION_ID "${BUILD_ID}"
-
 # Setup commands to run server
 ENTRYPOINT ["./entrypoint"]
 CMD ["0.0.0.0:80"]

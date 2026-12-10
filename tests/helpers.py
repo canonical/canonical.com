@@ -1,5 +1,4 @@
 import unittest
-import talisker.requests
 from requests import Session
 from pathlib import Path
 
@@ -62,7 +61,6 @@ class MarketoFormTestCase(unittest.TestCase):
         cls.SET_FIELDS = ALLOWED_HIDDEN_FIELDS
 
         marketo_session = Session()
-        talisker.requests.configure(marketo_session)
         cls.marketo_api = MarketoAPI(
             get_flask_env("MARKETO_API_URL"),
             get_flask_env("MARKETO_API_CLIENT"),
