@@ -54,6 +54,7 @@ services:
 cassandra:
   title: Data
   path: /data
+  match: /data/cassandra
 
   children:
     - title: Services
@@ -80,6 +81,7 @@ careers:
 etcd:
   title: Data
   path: /data
+  match: /data/etcd
 
   children:
     - title: Services
@@ -92,6 +94,7 @@ etcd:
 kafka:
   title: Data
   path: /data
+  match: /data/kafka
 
   children:
     - title: Services
@@ -152,22 +155,15 @@ mlops:
       path: /mlops/feast
 
 mongodb:
-  title: MongoDB
-  path: /data/mongodb
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/mongodb
 
   children:
-    - title: Overview
-      path: /data/mongodb
-    - title: What is MongoDB
-      path: /data/mongodb/what-is-mongodb
-    - title: Managed
-      path: /data/mongodb/managed
-    - title: Support
-      path: /data/mongodb/support
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
     - title: Docs
       path: /data/mongodb/docs
 
@@ -229,22 +225,13 @@ multipass:
       path: https://documentation.ubuntu.com/multipass
 
 opensearch:
-  title: OpenSearch
-  path: /data/opensearch
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/opensearch
 
   children:
-    - title: Overview
-      path: /data/opensearch
-    - title: What is OpenSearch
-      path: /data/opensearch/what-is-opensearch
-    - title: Managed
-      path: /data/opensearch/managed
-    - title: Support
-      path: /data/opensearch/support
+    - title: Services
+      path: /data/services
     - title: Docs
       path: /data/opensearch/docs
 
@@ -269,40 +256,30 @@ openstack:
       path: https://canonical-openstack.readthedocs-hosted.com/en/latest/
 
 postgresql:
-  title: PostgreSQL
-  path: /data/postgresql
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/postgresql
 
   children:
     - title: Overview
       path: /data/postgresql
-    - title: What is PostgreSQL
-      path: /data/postgresql/what-is-postgresql
-    - title: Managed
-      path: /data/postgresql/managed
-    - title: Support
-      path: /data/postgresql/support
+    - title: Services
+      path: /data/services
     - title: Docs
-      path: /data/postgresql/docs
+      path: /data/postgresql/docs/latest/
 
 valkey:
-  title: Valkey
-  path: /data/valkey
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/valkey
 
   children:
-    - title: Overview
-      path: /data/valkey
-    - title: What is Valkey
-      path: /data/valkey/what-is-valkey
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
     - title: Docs
-      path: /data/valkey/docs
+      path: /data/valkey/docs/latest/
 
 mysql:
   title: MySQL
@@ -423,6 +400,8 @@ infrastructure:
       path: /solutions/infrastructure/edge-computing
     - title: Virtualization solutions
       path: /solutions/infrastructure/virtualization-solutions
+    - title: Networking
+      path: /solutions/infrastructure/networking
 
 automotive:
   title: Automotive
@@ -440,8 +419,8 @@ maas:
   children:
     - title: Overview
       path: /maas
-    - title: How MAAS works
-      path: /maas/how-maas-works
+    - title: What is MAAS?
+      path: /maas/what-is-maas
     - title: Install
       path: /maas/docs/how-to-get-maas-up-and-running
     - title: Docs
