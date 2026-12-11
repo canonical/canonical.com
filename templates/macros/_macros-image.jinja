@@ -3,21 +3,29 @@
 # right_align (optional): Right alignment of image
 # Slots
 # image_content (required): Slot for image content, the image must have the class 'p-image-container__image'.
+#
+# When there is a caption, the first img element in image_content gets an
+# aria-describedby pointing at it, so screen readers announce the caption
+# with the image rather than as an unrelated paragraph.
 
 {%- macro image_wrapper(caption="", right_align="") -%}
   {%- set image_content = caller('image_content') -%}
   {%- set has_image = image_content|trim|length>0 -%}
+  {%- set caption_id = unique_id("image-caption") if caption and has_image else "" -%}
+  {%- if caption_id -%}
+    {%- set image_content = image_content|replace("<img", ('<img aria-describedby="' ~ caption_id ~ '"')|safe, 1) -%}
+  {%- endif -%}
   <section class="p-section">
     <div class="grid-row">
       {% if right_align %}<div class="grid-col-start-large-3 grid-col-6">{% endif %}
       {% if has_image %}
         <div class="p-image-container u-align--{% if right_align %}right{% else %}center{% endif %} u-vertically-center u-no-padding--bottom">
           {{ image_content }}
-        </div>      
+        </div>
       {% endif %}
       {% if caption %}
       <div class="grid-col-start-large-3 grid-col-6">
-        <p class="u-text--muted u-no-max-width">{{ caption }}</p>
+        <p class="u-text--muted u-no-max-width"{% if caption_id %} id="{{ caption_id }}"{% endif %}>{{ caption }}</p>
       </div>
       {% endif %}
       {% if right_align %}</div>{% endif %}
@@ -26,12 +34,13 @@
 {%- endmacro -%}
 
 {%- macro image_kh(url, alt, width=1200, height=800, loading="lazy", is_highlighted=False, caption="") -%}
+  {%- set caption_id = unique_id("image-caption") if caption else "" -%}
   <div class="p-section--shallow">
     <div class="p-image-container {%- if is_highlighted %} is-highlighted {% endif -%}">
-      <img class="p-image-container__image" src="{{ url }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}" loading="{{ loading }}" />
+      <img class="p-image-container__image" src="{{ url }}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}" loading="{{ loading }}"{% if caption_id %} aria-describedby="{{ caption_id }}"{% endif %} />
     </div>
     {%- if caption %}
-      <p class="u-text--muted">{{ caption }}</p>
+      <p class="u-text--muted" id="{{ caption_id }}">{{ caption }}</p>
     {%- endif %}
   </div>
 {%- endmacro -%}
