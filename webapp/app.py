@@ -1666,6 +1666,108 @@ app.add_url_rule(
 
 mir_docs.init_app(app)
 
+# Ceph documentation
+MICROCEPH_DOCS_BASE_URL = "https://canonical.com/ceph/docs/"
+
+
+def redirect_to_microceph_docs(path=""):
+    path_parts = path.strip("/").split("/", 1)
+    if path_parts[0] in ("stable", "latest"):
+        version = path_parts[0]
+        document_path = path_parts[1] if len(path_parts) == 2 else ""
+    else:
+        version = "stable"
+        document_path = path.strip("/")
+
+    destination = f"{MICROCEPH_DOCS_BASE_URL}{version}/"
+    if document_path:
+        destination += document_path
+        if not Path(document_path).suffix:
+            destination += "/"
+
+    if flask.request.query_string:
+        destination += f"?{flask.request.query_string.decode()}"
+
+    return flask.redirect(destination, code=302)
+
+
+app.add_url_rule(
+    "/ceph/docs/microceph",
+    "microceph-docs",
+    redirect_to_microceph_docs,
+    strict_slashes=False,
+)
+app.add_url_rule(
+    "/ceph/docs/microceph/<path:path>",
+    "microceph-docs-page",
+    redirect_to_microceph_docs,
+    strict_slashes=False,
+)
+
+
+def redirect_legacy_microceph_docs(path="", version="stable"):
+    destination = f"/ceph/docs/microceph/{version}"
+    if path:
+        destination += f"/{path.strip('/')}"
+
+    if flask.request.query_string:
+        destination += f"?{flask.request.query_string.decode()}"
+
+    return flask.redirect(destination, code=301)
+
+
+app.add_url_rule(
+    "/ceph/docs/stable",
+    "legacy-microceph-docs",
+    redirect_legacy_microceph_docs,
+    strict_slashes=False,
+)
+app.add_url_rule(
+    "/ceph/docs/stable/<path:path>",
+    "legacy-microceph-docs-page",
+    redirect_legacy_microceph_docs,
+    strict_slashes=False,
+)
+app.add_url_rule(
+    "/ceph/docs/latest",
+    "legacy-microceph-docs-latest",
+    redirect_legacy_microceph_docs,
+    defaults={"version": "latest"},
+    strict_slashes=False,
+)
+app.add_url_rule(
+    "/ceph/docs/latest/<path:path>",
+    "legacy-microceph-docs-latest-page",
+    redirect_legacy_microceph_docs,
+    defaults={"version": "latest"},
+    strict_slashes=False,
+)
+
+charmed_ceph_url_prefix = "/ceph/docs/charmed-ceph"
+charmed_ceph_docs = Docs(
+    parser=DocParser(
+        api=discourse_api,
+        index_topic_id=17250,
+        url_prefix=charmed_ceph_url_prefix,
+    ),
+    blueprint_name="charmed-ceph-docs",
+    document_template="ceph/docs/charmed-ceph/document.html",
+    url_prefix=charmed_ceph_url_prefix,
+)
+
+app.add_url_rule(
+    "/ceph/docs/charmed-ceph/search",
+    "charmed-ceph-docs-search",
+    build_search_view(
+        app=app,
+        session=search_session,
+        site="canonical.com/ceph/docs/charmed-ceph",
+        template_path="ceph/docs/charmed-ceph/search-results.html",
+    ),
+)
+
+charmed_ceph_docs.init_app(app)
+
 # Microk8s
 microk8s_url_prefix = "/microk8s/docs"
 microk8s_discourse_api = Docs(
