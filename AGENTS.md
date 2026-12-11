@@ -42,6 +42,7 @@
 - `requirements.txt` - pinned Python dependencies.
 - `.github/workflows/pr.yaml` - the most important CI definition; use it as the source of truth for lint/test/build expectations.
 - `.github/workflows/playwright.yaml`, `forms-test.yaml`, `percy-pr.yaml` - specialized browser/form/visual workflows.
+- `.github/workflows/visual-regression*.yaml` - Playwright-based visual comparison of PRs against their base (advisory; see `.github/VISUAL-REGRESSION.md`).
 - `.github/workflows/sitemap.yaml` - on any `templates/**` push to `main`, POSTs to the live `https://canonical.com/sitemap_tree.xml` endpoint with `SITEMAP_SECRET` to regenerate the git-ignored `templates/sitemap_tree.xml` from the current `templates/` tree.
 - `Dockerfile` - production image build.
 - `run` - older Docker helper script; works, but README + CI favor `dotrun`.
@@ -79,6 +80,8 @@ yarn test-js          # Jest
 yarn test-marketo     # Marketo forms test
 yarn test-kh          # Knowledgehub tests
 yarn test-e2e         # Playwright end-to-end tests
+yarn visual           # Visual regression capture (see .github/VISUAL-REGRESSION.md)
+yarn test-visual-integration # Visual regression integration test
 yarn percy-snapshot   # Visual regression
 ```
 

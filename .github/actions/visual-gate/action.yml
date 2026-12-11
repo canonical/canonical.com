@@ -1,0 +1,104 @@
+name: Visual Regression Gate
+description: >
+  Decides whether a visual regression run should proceed, and with which
+  coverage. Evaluates, in order: a manual dispatch (always runs), the
+  "run-visual" label, draft pull requests (skipped), bot authors (skipped
+  while disabled), and changed paths. Always writes visual-gate.json so the
+  reporting workflow can tell "skipped" from "failed".
+inputs:
+  dispatch_full:
+    description: 'true when a manual run asked for a full capture'
+    required: false
+    default: 'false'
+outputs:
+  should_run:
+    description: 'true when the capture job should run'
+    value: ${{ steps.evaluate.outputs.should_run }}
+  full:
+    description: 'true when every route must be captured'
+    value: ${{ steps.evaluate.outputs.full }}
+  gate_file:
+    description: 'Path of the gate decision JSON, relative to the workspace'
+    value: ${{ steps.evaluate.outputs.gate_file }}
+runs:
+  using: composite
+  steps:
+    - name: Filter changed paths
+      id: filter
+      uses: dorny/paths-filter@d1c1ffe0248fe513906c8e24db8ea791d46f8590 # v3.0.3
+      with:
+        filters: |
+          visual:
+            - 'static/sass/**'
+            - 'static/js/**'
+            - 'templates/**'
+            - 'navigation.yaml'
+            - 'secondary-navigation.yaml'
+            - 'visual-regression.yaml'
+            - 'scripts/visual/**'
+            - 'test-links.yaml'
+            - 'package.json'
+            - 'yarn.lock'
+            # The HTML pre-filter cannot see values swapped by a view, so any
+            # Python change is treated as visual-affecting.
+            - 'webapp/**'
+            - 'requirements.txt'
+            - '.github/actions/visual-gate/**'
+            - '.github/workflows/visual-regression*.yaml'
+
+    - name: Evaluate gate
+      id: evaluate
+      shell: bash
+      # Note: running on bot PRs is implemented and deliberately disabled for
+      # now (decision recorded during rollout). Set the repository variable
+      # RUN_VISUAL_ON_BOTS=true to enable it once the tooling has proven
+      # stable on human PRs.
+      env:
+        DISPATCHED: ${{ github.event_name == 'workflow_dispatch' }}
+        DISPATCH_FULL: ${{ inputs.dispatch_full }}
+        HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'run-visual') }}
+        HAS_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'visual-full') }}
+        DRAFT: ${{ github.event.pull_request.draft == true }}
+        BOT: ${{ contains(fromJSON('["dependabot[bot]","renovate[bot]"]'), github.event.pull_request.user.login) }}
+        RUN_ON_BOTS: ${{ vars.RUN_VISUAL_ON_BOTS }}
+        VISUAL_CHANGED: ${{ steps.filter.outputs.visual }}
+      run: |
+        set -euo pipefail
+        gate_file="$GITHUB_WORKSPACE/visual-gate.json"
+        should_run=false
+        full=false
+        reason=""
+
+        if [ "${DISPATCHED}" = "true" ]; then
+          reason="manual dispatch"
+          should_run=true
+          if [ "${DISPATCH_FULL}" = "true" ]; then full=true; fi
+        elif [ "${HAS_LABEL}" = "true" ]; then
+          reason="run-visual label present"
+          should_run=true
+        elif [ "${DRAFT}" = "true" ]; then
+          reason="not-ready"
+        elif [ "${BOT}" = "true" ] && [ "${RUN_ON_BOTS:-}" != "true" ]; then
+          # Disabled by default; see the note above the step.
+          reason="bot-author-disabled"
+        elif [ "${VISUAL_CHANGED}" = "true" ]; then
+          reason="visual-affecting changes"
+          should_run=true
+        else
+          reason="no-visual-changes"
+        fi
+
+        if [ "${HAS_FULL_LABEL}" = "true" ]; then full=true; fi
+
+        {
+          echo "{"
+          echo "  \"should_run\": ${should_run},"
+          echo "  \"full\": ${full},"
+          echo "  \"reason\": \"${reason}\""
+          echo "}"
+        } > "${gate_file}"
+
+        echo "gate_file=visual-gate.json" >> "$GITHUB_OUTPUT"
+        echo "should_run=${should_run}" >> "$GITHUB_OUTPUT"
+        echo "full=${full}" >> "$GITHUB_OUTPUT"
+        echo "Visual gate: ${reason} (should_run=${should_run}, full=${full})"
