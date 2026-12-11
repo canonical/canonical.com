@@ -34,6 +34,7 @@
 - `navigation.yaml` - primary navigation data source.
 - `secondary-navigation.yaml` - secondary nav/page sidebar data source.
 - `redirects.yaml` - redirects config.
+- `case-studies.yaml` - metadata for static case studies (`templates/case-study/<slug>.html`); the `/case-study` index (`webapp/case_studies.py`) merges it with legacy metadata from Discourse. Update it when adding/removing a case study; `tests/test_case_studies.py` enforces the sync. Read-only metadata endpoints are `/case-study/metadata.json` and `/case-study/case-studies.yaml`.
 - `llms.yaml` - docs-team-owned config for extra curated links inserted into `/llms.txt` right after its "Main pages" section (`heading` + `links`, each with `title`/`url`/`description`), read by `webapp/llms.py`. Must be listed in `rockcraft.yaml` so it ships in the image. Formatting of both this file and `templates/llms.txt` is checked by `yarn lint-llms` (`python3 webapp/llms.py lint`), a required PR check (`lint-llms` job in `.github/workflows/pr.yaml`).
 - `tests/` - Python unit tests plus JS/Jest and Playwright tests.
   - `tests/js/` - Jest tests for browser modules.
