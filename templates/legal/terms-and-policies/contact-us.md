@@ -686,16 +686,6 @@ defer nonce="{{ csp_nonce }}"></script>
                     <div class="oneField field-container-D    " id="tfa_9631608629067-D">
                       <label id="tfa_9631608629067-L" class="label preField " for="tfa_9631608629067">If you would like to include an attachment with your request please add it here</label><div class="inputWrapper"><input type="file" id="tfa_9631608629067" name="tfa_9631608629067" size="" title="If you would like to include an attachment with your request please add it here" class=""></div>
                     </div>
-                    {# These are honey pot fields to catch bots #}
-                    <div class="u-off-screen">
-                      <label class="website" for="website">Website:</label>
-                      <input name="website" type="text" class="website" autocomplete="off" value="" id="website" tabindex="-1" />
-                    </div>
-                    <div class="u-off-screen">
-                      <label class="name" for="name">Name:</label>
-                      <input name="name" type="text" class="name" autocomplete="off" value="" id="name" tabindex="-1" />
-                    </div>
-                    {# End of honey pots #}
                     <div class="actions" id="36087-A">
                       <div class="u-display-none" id="google-captcha">
                         <br><div class="captcha">
