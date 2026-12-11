@@ -150,6 +150,26 @@ describe("required checkbox fieldsets", () => {
     expect(submitButton.disabled).toBe(false);
   });
 
+  it("starts enabled when every required fieldset is already checked", () => {
+    jest.resetModules();
+    document.body.innerHTML = `
+      <form>
+        <fieldset class="js-required-checkbox">
+          <input type="checkbox" id="p1" checked>
+        </fieldset>
+        <fieldset class="js-required-checkbox">
+          <input type="checkbox" id="p2" checked>
+        </fieldset>
+        <button type="submit" class="no-loader">Submit</button>
+      </form>
+    `;
+    require("../../static/js/forms");
+
+    expect(document.querySelector("button[type='submit']").disabled).toBe(
+      false
+    );
+  });
+
   it("only changes the submit button of its own form", () => {
     jest.resetModules();
     document.body.innerHTML = `
