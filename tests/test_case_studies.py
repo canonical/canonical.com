@@ -433,6 +433,34 @@ class TestBuildCaseStudyIndex(unittest.TestCase):
         )
 
 
+class TestCaseStudyMetadataEndpoints(unittest.TestCase):
+    def test_json_metadata_contains_static_case_studies(self):
+        response = app.test_client().get("/case-study/metadata.json")
+        self.assertEqual(response.status_code, 200)
+
+        data = response.get_json()
+        with open(CASE_STUDIES_FILE) as case_studies_file:
+            expected = yaml.safe_load(case_studies_file)
+        self.assertEqual(data["total_count"], len(expected))
+        self.assertEqual(len(data["pages"]), len(expected))
+        self.assertEqual(
+            {page["path"] for page in data["pages"]},
+            {entry["path"] for entry in expected},
+        )
+        for page in data["pages"]:
+            self.assertEqual(page["type"], "case study")
+            datetime.datetime.fromisoformat(page["created"])
+
+    def test_yaml_metadata_matches_the_source_file(self):
+        response = app.test_client().get("/case-study/case-studies.yaml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/yaml")
+
+        with open(CASE_STUDIES_FILE) as case_studies_file:
+            expected = yaml.safe_load(case_studies_file)
+        self.assertEqual(yaml.safe_load(response.get_data()), expected)
+
+
 class TestCaseStudyPreviewRobots(unittest.TestCase):
     def test_preview_urls_are_noindex(self):
         for path in ("/case-study?preview", "/case-study/esa?preview"):

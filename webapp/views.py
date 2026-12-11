@@ -15,6 +15,7 @@ from cachetools import TTLCache, cached
 import re
 
 from webapp.case_studies import (
+    CASE_STUDIES_FILE,
     filter_case_studies,
     get_case_study_tags,
     get_static_case_studies,
@@ -128,6 +129,22 @@ def build_case_study_index(engage_docs):
         )
 
     return case_study_index
+
+
+def case_study_metadata_json():
+    """Expose static case-study metadata for other Canonical sites."""
+    pages = []
+    for entry in get_static_case_studies():
+        pages.append({**entry, "created": entry["created"].isoformat()})
+    return flask.jsonify({"total_count": len(pages), "pages": pages})
+
+
+def case_study_metadata_yaml():
+    """Serve the source YAML for static case-study metadata."""
+    file_path = Path(flask.current_app.root_path).parent / CASE_STUDIES_FILE
+    response = flask.send_file(file_path, mimetype="application/yaml")
+    response.cache_control.max_age = CACHE_TTL
+    return response
 
 
 # Events

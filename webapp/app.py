@@ -54,6 +54,8 @@ from webapp.announcement_bar import should_show_announcement_bar
 from webapp.views import (
     json_asset_query,
     build_case_study_index,
+    case_study_metadata_json,
+    case_study_metadata_yaml,
     build_events_index,
     build_canonical_days_index,
     append_utms_cookie_to_ubuntu_links,
@@ -1620,6 +1622,13 @@ engage_pages = EngagePages(
 case_study_path = "/case-study"
 app.add_url_rule(
     case_study_path, view_func=build_case_study_index(engage_pages)
+)
+app.add_url_rule(
+    f"{case_study_path}/metadata.json", view_func=case_study_metadata_json
+)
+app.add_url_rule(
+    f"{case_study_path}/case-studies.yaml",
+    view_func=case_study_metadata_yaml,
 )
 
 
