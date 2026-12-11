@@ -198,6 +198,16 @@ Please contact us using the form below for any enquiry about how Canonical colle
         </label>
         <input type="file" id="tfa_55" name="tfa_55" />
       </li>
+      {# These are honey pot fields to catch bots #}
+      <li class="u-off-screen">
+        <label class="website" for="website">Website:</label>
+        <input name="website" type="text" class="website" autocomplete="off" value="" id="website" tabindex="-1" />
+      </li>
+      <li class="u-off-screen">
+        <label class="name" for="name">Name:</label>
+        <input name="name" type="text" class="name" autocomplete="off" value="" id="name" tabindex="-1" />
+      </li>
+      {# End of honey pots #}
       <li>
         <button class="p-button--positive" type="submit" id="submit_button">Submit</button>
       </li>
