@@ -83,6 +83,16 @@
               and <a href="/legal/data-privacy" target="_blank">Privacy Policy</a>.
             </p>
           {% endif %}
+          {# These are honey pot fields to catch bots #}
+          <div class="u-off-screen">
+            <label class="website" for="website">Website:</label>
+            <input name="website" type="text" class="website" autocomplete="off" value="" id="website" tabindex="-1" />
+          </div>
+          <div class="u-off-screen">
+            <label class="name" for="name">Name:</label>
+            <input name="name" type="text" class="name" autocomplete="off" value="" id="name" tabindex="-1" />
+          </div>
+          {# End of honey pots #}
           <button type="submit" class="u-no-margin--bottom">Sign up</button>
           {% if hidden_fields %}
             {{ hidden_fields | safe }}
