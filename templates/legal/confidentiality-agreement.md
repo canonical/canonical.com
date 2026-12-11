@@ -592,16 +592,6 @@ context:
                       </div>
                     </li>
                     <li class="p-list__item">
-                      {# These are honey pot fields to catch bots #}
-                      <div class="u-off-screen">
-                        <label class="website" for="website">Website:</label>
-                        <input name="website" type="text" class="website" autocomplete="off" value="" id="website" tabindex="-1" />
-                      </div>
-                      <div class="u-off-screen">
-                        <label class="name" for="name">Name:</label>
-                        <input name="name" type="text" class="name" autocomplete="off" value="" id="name" tabindex="-1" />
-                      </div>
-                      {# End of honey pots #}
                       <div class="actions" id="tfa_0-A">
                         <input type="submit" class="p-button--positive" value="I agree" />
                       </div>
