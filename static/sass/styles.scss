@@ -13,9 +13,6 @@
 $color-brand: #7c355d;
 $color-tabs-active-bar: $colors--light-theme--text-default;
 $nudge--small: 0.55rem;
-// Height of the sticky header on pages with a secondary navigation: the
-// meganav bar (2rem) plus the secondary navigation bar (3.5rem)
-$sticky-header-height-with-secondary-nav: 5.5rem;
 $p-small-lh-diff: map-get($line-heights, default-text) -
   map-get($line-heights, small);
 
@@ -948,13 +945,9 @@ $p-small-lh-diff: map-get($line-heights, default-text) -
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4rem;
-
-  // Pages with a secondary navigation have a taller sticky header (meganav
-  // plus secondary navigation), so anchor targets must clear both
-  &:has(#secondary-navigation) {
-    scroll-padding-top: $sticky-header-height-with-secondary-nav;
-  }
+  // Anchor targets clear the sticky header, whose height is set by
+  // navigation/sticky-header.js (4rem keeps a gap under a short header)
+  scroll-padding-top: max(4rem, var(--sticky-header-height, 4rem));
 }
 
 // Scroll-section styles
@@ -1189,19 +1182,15 @@ body:not(.js-enabled) {
   border-bottom: 1px solid $colors--theme--border-low-contrast;
 }
 
-// Adjust navigation to be below meganav, and below the secondary navigation
-// on pages that have one
+// Adjust navigation to be below the sticky header (meganav, and secondary
+// navigation on pages that have one)
 .p-in-page-navigation {
-  top: 4rem;
-}
-
-body:has(#secondary-navigation) .p-in-page-navigation {
-  top: $sticky-header-height-with-secondary-nav;
+  top: max(4rem, var(--sticky-header-height, 4rem));
 }
 
 @media screen and (width < 1036px) {
   [class^="grid-col"]:has(> .p-in-page-navigation) {
-    top: 3.5rem;
+    top: max(3.5rem, var(--sticky-header-height, 3.5rem));
   }
 }
 

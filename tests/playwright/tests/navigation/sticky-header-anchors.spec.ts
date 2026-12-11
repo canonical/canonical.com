@@ -1,10 +1,14 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../../helpers/fixtures";
 import { acceptCookiePolicy } from "../../helpers/navigation-helpers";
 
-// Pages with a secondary navigation have a sticky header made of the meganav
-// bar (2rem) and the secondary navigation bar (3.5rem), 5.5rem in total.
-// Anchor targets and the sticky in-page navigation must clear all of it.
-const STICKY_HEADER_HEIGHT_PX = 5.5 * 16;
+// The sticky header (meganav, plus the secondary navigation on some pages)
+// varies in height with the page. Anchor targets and the sticky in-page
+// navigation must clear all of it.
+const headerBottom = (page: Page) =>
+  page.evaluate(
+    () => document.querySelector(".l-sticky-header")!.getBoundingClientRect().bottom
+  );
 
 test.describe("sticky header on pages with a secondary navigation", () => {
   test.beforeEach(async ({ page }) => {
@@ -19,7 +23,7 @@ test.describe("sticky header on pages with a secondary navigation", () => {
     const scrollPaddingTop = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
     );
-    expect(scrollPaddingTop).toBeGreaterThanOrEqual(STICKY_HEADER_HEIGHT_PX);
+    expect(scrollPaddingTop).toBeGreaterThanOrEqual(await headerBottom(page));
 
     // The browser scrolls smoothly to the anchor: wait for it to settle
     await expect
@@ -34,15 +38,10 @@ test.describe("sticky header on pages with a secondary navigation", () => {
       )
       .toBe(true);
 
-    const { headerBottom, targetTop } = await page.evaluate(() => ({
-      headerBottom: document
-        .querySelector(".l-sticky-header")!
-        .getBoundingClientRect().bottom,
-      targetTop: document
-        .getElementById("ubuntu-pro")!
-        .getBoundingClientRect().top,
-    }));
-    expect(targetTop).toBeGreaterThanOrEqual(headerBottom);
+    const targetTop = await page.evaluate(
+      () => document.getElementById("ubuntu-pro")!.getBoundingClientRect().top
+    );
+    expect(targetTop).toBeGreaterThanOrEqual(await headerBottom(page));
   });
 
   test("sticky in-page navigation sits below the sticky header", async ({
@@ -57,14 +56,11 @@ test.describe("sticky header on pages with a secondary navigation", () => {
     const stickyTop = await nav.evaluate((element) =>
       parseFloat(getComputedStyle(element).top)
     );
-    expect(stickyTop).toBeGreaterThanOrEqual(STICKY_HEADER_HEIGHT_PX);
+    expect(stickyTop).toBeGreaterThanOrEqual(await headerBottom(page));
 
-    const { headerBottom, navTop } = await nav.evaluate((element) => ({
-      headerBottom: document
-        .querySelector(".l-sticky-header")!
-        .getBoundingClientRect().bottom,
-      navTop: element.getBoundingClientRect().top,
-    }));
-    expect(navTop).toBeGreaterThanOrEqual(headerBottom);
+    const navTop = await nav.evaluate(
+      (element) => element.getBoundingClientRect().top
+    );
+    expect(navTop).toBeGreaterThanOrEqual(await headerBottom(page));
   });
 });

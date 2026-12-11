@@ -1,3 +1,6 @@
+// Imported first: it does not depend on the navigation elements below
+import "./sticky-header";
+
 import throttle from "../utils/throttle";
 
 import {
