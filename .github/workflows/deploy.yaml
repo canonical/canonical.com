@@ -117,7 +117,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'yarn'
 
       - name: Build Assets
@@ -226,7 +226,7 @@ jobs:
       needs.publish-image.result == 'success' &&
       (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') &&
       (
-        github.event_name == 'push' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
         (
           github.event_name == 'workflow_dispatch' &&
           github.event.inputs.environment == 'production' &&
