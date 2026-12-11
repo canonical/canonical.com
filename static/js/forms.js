@@ -77,24 +77,17 @@ function toggleCheckboxVisibility(fieldset, checklistItem) {
 }
 
 /**
+ * @param {HTMLButtonElement} submitButton
+ * @param {NodeListOf<HTMLFieldSetElement>} requiredFieldsets
  *
- * @param {*} fieldset
- * @param {*} target
- * Disables submit button for required checkboxes field
+ * Enables the form's submit button only when every required checkbox
+ * fieldset in that form has at least one box checked.
  */
-function requiredCheckbox(fieldset, target) {
-  /** @type {HTMLButtonElement} */
-  const submitButton = document.querySelector(".js-submit-button");
-  const checkboxes = fieldset.querySelectorAll("input[type='checkbox']");
-  if (target.checked) {
-    submitButton.disabled = false;
-  } else {
-    var disableSubmit = true;
-    checkboxes.forEach((checkbox) => {
-      checkbox.checked ? (disableSubmit = false) : null;
-    });
-    submitButton.disabled = disableSubmit;
-  }
+function updateSubmitForRequiredCheckboxes(submitButton, requiredFieldsets) {
+  const allAnswered = Array.from(requiredFieldsets).every((fieldset) =>
+    fieldset.querySelector("input[type='checkbox']:checked")
+  );
+  submitButton.disabled = !allAnswered;
 }
 
 /**
@@ -183,18 +176,18 @@ forms.forEach((form) => {
 
   /** @type {HTMLButtonElement} */
   const submitButton = form.querySelector('button[type="submit"]');
-  const requiredFieldset = form.querySelectorAll(
+  const requiredFieldsets = form.querySelectorAll(
     "fieldset.js-required-checkbox"
   );
-  // By default we disable the button, until the required fields are selected
-  if (requiredFieldset.length) submitButton.disabled = true;
-
-  // Add event listeners to required fieldset
-  requiredFieldset?.forEach((fieldset) => {
-    fieldset.addEventListener("change", function (event) {
-      requiredCheckbox(fieldset, event.target);
+  // Keep the button disabled until every required fieldset has a selection
+  if (submitButton && requiredFieldsets.length) {
+    updateSubmitForRequiredCheckboxes(submitButton, requiredFieldsets);
+    requiredFieldsets.forEach((fieldset) => {
+      fieldset.addEventListener("change", () => {
+        updateSubmitForRequiredCheckboxes(submitButton, requiredFieldsets);
+      });
     });
-  });
+  }
 
   // Exclude forms that don't need loader
   const cancelLoader = submitButton?.classList.contains("no-loader");
