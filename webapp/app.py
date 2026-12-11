@@ -336,6 +336,15 @@ def secure_boot():
     )
 
 
+@app.route("/.well-known/security.txt")
+def security_txt():
+    """
+    Security contact details (RFC 9116). Update the Expires field in
+    static/files/security.txt before it passes.
+    """
+    return flask.send_from_directory("../static/files", "security.txt")
+
+
 @app.route("/juju/docs/search", methods=["GET"])
 def search_docs():
     """Main search function that fetches and ranks documentation results."""

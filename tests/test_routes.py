@@ -41,6 +41,20 @@ class TestRoutes(VCRTestCase):
 
         self.assertEqual(self.client.get("/").status_code, 200)
 
+    def test_security_txt(self):
+        """
+        /.well-known/security.txt should be served as plain text
+        and include a contact and an expiry date (RFC 9116)
+        """
+
+        response = self.client.get("/.well-known/security.txt")
+        body = response.get_data(as_text=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "text/plain")
+        self.assertIn("Contact: ", body)
+        self.assertIn("Expires: ", body)
+
     def test_careers_overview(self):
         """
         When given the /careers index URL,
