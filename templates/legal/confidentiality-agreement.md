@@ -306,6 +306,7 @@ context:
                             <option value="tfa_EquatorialGuinea" id="tfa_EquatorialGuinea">Equatorial Guinea</option>
                             <option value="tfa_Eritrea" id="tfa_Eritrea">Eritrea</option>
                             <option value="tfa_Estonia" id="tfa_Estonia">Estonia</option>
+                            <option value="tfa_Swaziland" id="tfa_Swaziland">Eswatini</option>
                             <option value="tfa_Ethiopia" id="tfa_Ethiopia">Ethiopia</option>
                             <option value="tfa_FalklandIslandsI" id="tfa_FalklandIslandsI">Falkland Islands ( Islas Malvinas )</option>
                             <option value="tfa_FaroeIslands" id="tfa_FaroeIslands">Faroe Islands</option>
@@ -362,7 +363,6 @@ context:
                             <option value="tfa_Lithuania" id="tfa_Lithuania">Lithuania</option>
                             <option value="tfa_Luxembourg" id="tfa_Luxembourg">Luxembourg</option>
                             <option value="tfa_MacaoSAR" id="tfa_MacaoSAR">Macao SAR</option>
-                            <option value="tfa_MacedoniaFormerY" id="tfa_MacedoniaFormerY">Macedonia, Former Yugoslav Republic of</option>
                             <option value="tfa_Madagascar" id="tfa_Madagascar">Madagascar</option>
                             <option value="tfa_Malawi" id="tfa_Malawi">Malawi</option>
                             <option value="tfa_Malaysia" id="tfa_Malaysia">Malaysia</option>
@@ -396,6 +396,7 @@ context:
                             <option value="tfa_Niue" id="tfa_Niue">Niue</option>
                             <option value="tfa_NorfolkIsland" id="tfa_NorfolkIsland">Norfolk Island</option>
                             <option value="tfa_NorthKorea" id="tfa_NorthKorea">North Korea</option>
+                            <option value="tfa_MacedoniaFormerY" id="tfa_MacedoniaFormerY">North Macedonia</option>
                             <option value="tfa_NorthernMarianaI" id="tfa_NorthernMarianaI">Northern Mariana Islands</option>
                             <option value="tfa_Norway" id="tfa_Norway">Norway</option>
                             <option value="tfa_Oman" id="tfa_Oman">Oman</option>
@@ -440,7 +441,6 @@ context:
                             <option value="tfa_Sudan" id="tfa_Sudan">Sudan</option>
                             <option value="tfa_Suriname" id="tfa_Suriname">Suriname</option>
                             <option value="tfa_SvalbardandJanMa" id="tfa_SvalbardandJanMa">Svalbard and Jan Mayen</option>
-                            <option value="tfa_Swaziland" id="tfa_Swaziland">Swaziland</option>
                             <option value="tfa_Sweden" id="tfa_Sweden">Sweden</option>
                             <option value="tfa_Switzerland" id="tfa_Switzerland">Switzerland</option>
                             <option value="tfa_Syria" id="tfa_Syria">Syria</option>
