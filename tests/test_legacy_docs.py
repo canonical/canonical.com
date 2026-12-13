@@ -41,10 +41,22 @@ class TestMissingDocsToHub(unittest.TestCase):
     def test_old_juju_olm_docs_no_longer_point_at_a_404(self):
         response = self.client.get("/juju/docs/olm")
 
+        self.assertEqual(response.status_code, 301)
         self.assertEqual(location_path(response), "/juju/docs")
 
         response = self.client.get("/juju/docs/olm/a-page-that-never-existed")
 
         self.assertEqual(
             location_path(response), "/juju/docs/a-page-that-never-existed"
+        )
+
+    def test_retired_charmed_osm_page_is_gone(self):
+        self.assertEqual(self.client.get("/juju/charmed-osm").status_code, 410)
+
+    def test_maas_install_is_permanent(self):
+        response = self.client.get("/maas/install")
+
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(
+            location_path(response), "/maas/docs/how-to-install-maas"
         )

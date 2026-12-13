@@ -1,0 +1,10 @@
+# Permanent (301) redirects. Same format as redirects.yaml, which serves
+# 302s and is checked first.
+
+# maas.io/install
+maas/install: /maas/docs/how-to-install-maas
+
+# juju.is/docs/olm/<slug> is now /juju/docs/<slug>; a slug that no longer
+# exists falls back to the docs hub (see missing_docs_to_hub in webapp/app.py)
+juju/docs/olm/?: /juju/docs
+juju/docs/olm/(?P<page>.*?): /juju/docs/{page}
