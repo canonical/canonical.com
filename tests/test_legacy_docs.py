@@ -37,3 +37,14 @@ class TestMissingDocsToHub(unittest.TestCase):
         for path in ("/juju/a-page-that-never-existed", "/no-such-page"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_old_juju_olm_docs_no_longer_point_at_a_404(self):
+        response = self.client.get("/juju/docs/olm")
+
+        self.assertEqual(location_path(response), "/juju/docs")
+
+        response = self.client.get("/juju/docs/olm/a-page-that-never-existed")
+
+        self.assertEqual(
+            location_path(response), "/juju/docs/a-page-that-never-existed"
+        )
