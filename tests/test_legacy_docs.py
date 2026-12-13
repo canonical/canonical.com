@@ -1,0 +1,39 @@
+import unittest
+from urllib.parse import urlparse
+
+from webapp.app import app
+
+
+def location_path(response):
+    """Path and query of the Location header (flask-base sends absolute)"""
+    parsed = urlparse(response.headers["Location"])
+    return parsed.path + (f"?{parsed.query}" if parsed.query else "")
+
+
+class TestMissingDocsToHub(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+
+    def test_missing_doc_slug_goes_to_the_docs_hub(self):
+        for hub in ("/juju/docs", "/microk8s/docs", "/maas/docs"):
+            path = f"{hub}/a-page-that-never-existed"
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertEqual(response.status_code, 301)
+                self.assertEqual(location_path(response), hub)
+
+    def test_redirect_is_only_cached_briefly(self):
+        response = self.client.get("/juju/docs/a-page-that-never-existed")
+
+        self.assertEqual(response.cache_control.max_age, 300)
+
+    def test_hub_itself_is_not_redirected(self):
+        for hub in ("/juju/docs", "/microk8s/docs"):
+            with self.subTest(hub=hub):
+                self.assertEqual(self.client.get(hub).status_code, 200)
+
+    def test_other_missing_pages_still_404(self):
+        for path in ("/juju/a-page-that-never-existed", "/no-such-page"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)

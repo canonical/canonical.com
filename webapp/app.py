@@ -1351,6 +1351,27 @@ def bad_gateway(e):
     return flask.render_template("502.html", message=message), 502
 
 
+# The docs of the retired juju.is, microk8s.io and maas.io sites moved here
+# under new slugs. A slug that no longer exists goes to the docs hub
+# rather than ending in a 404.
+LEGACY_DOCS_HUBS = ("/juju/docs", "/microk8s/docs", "/maas/docs")
+
+
+@app.after_request
+def missing_docs_to_hub(response):
+    if response.status_code != 404:
+        return response
+
+    for hub in LEGACY_DOCS_HUBS:
+        if flask.request.path.startswith(f"{hub}/"):
+            redirect = flask.redirect(hub, code=301)
+            # The page may be published later, so don't cache for long
+            redirect.cache_control.max_age = 300
+            return redirect
+
+    return response
+
+
 @app.errorhandler(401)
 def unauthorized_error(error):
     return (
