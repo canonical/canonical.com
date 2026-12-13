@@ -126,6 +126,7 @@ app = FlaskBase(
     static_folder="../static",
     template_404="404.html",
     template_500="500.html",
+    permanent_trailing_slash=True,
 )
 
 # Markdown endpoint for LLM/crawler optimization

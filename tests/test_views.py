@@ -40,13 +40,11 @@ class TestViews(unittest.TestCase):
             )
 
     @patch("webapp.views.requests.get")
-    @patch("webapp.views.flask.current_app")
-    def test_json_asset_query_http_error(self, mock_app, mock_get):
+    @patch("webapp.views.sentry_sdk.capture_exception")
+    def test_json_asset_query_http_error(self, mock_capture, mock_get):
         """Test HTTP error handling"""
         # Mock HTTPError
         mock_get.side_effect = requests.HTTPError("404 Not Found")
-        mock_sentry = MagicMock()
-        mock_app.extensions = {"sentry": mock_sentry}
 
         with self.app.test_request_context():
             result = json_asset_query("nonexistent.json")
@@ -54,7 +52,7 @@ class TestViews(unittest.TestCase):
             self.assertEqual(
                 result[0].get_json(), {"error": "Asset not found"}
             )
-            mock_sentry.captureException.assert_called_once()
+            mock_capture.assert_called_once()
 
     # Events Index Tests
     @patch("webapp.views.flask.render_template")
@@ -579,12 +577,10 @@ class TestJsonAssetRouteTimeouts(unittest.TestCase):
         self.client = app.test_client()
 
     def _assert_handled_locally(self, timeout_error):
-        mock_sentry = MagicMock()
-
         with patch(
             "webapp.views.requests.get",
             side_effect=timeout_error("timed out"),
-        ), patch.dict(app.extensions, {"sentry": mock_sentry}):
+        ), patch("webapp.views.sentry_sdk.capture_exception") as mock_capture:
             response = self.client.get("/asset/test.json")
 
         self.assertEqual(response.status_code, 504)
@@ -592,7 +588,7 @@ class TestJsonAssetRouteTimeouts(unittest.TestCase):
         self.assertEqual(
             response.get_json(), {"error": "Asset request timed out"}
         )
-        mock_sentry.captureException.assert_called_once()
+        mock_capture.assert_called_once()
 
     def test_read_timeout_returns_json_504(self):
         self._assert_handled_locally(requests.exceptions.ReadTimeout)
