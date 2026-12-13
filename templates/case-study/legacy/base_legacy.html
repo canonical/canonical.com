@@ -1,0 +1,150 @@
+{% extends "base_index.html" %}
+
+{% from "_macros/shared/vf_article_block.jinja" import vf_article_block %}
+
+{% block title %}{{ legacy.topic_name }}{% endblock %}
+
+{% block meta_description %}{{ legacy.subtitle }}{% endblock %}
+
+{% block meta_image %}{{ legacy.meta_image }}{% endblock %}
+
+{% block meta_copydoc %}{{ legacy.meta_copydoc }}{% endblock %}
+
+{% block meta_discourse_url %}{{ legacy.discourse_url }}{% endblock %}
+
+{% block extra_metatags %}
+  {% if legacy.active == "false" %}
+    <meta name="robots" content="nofollow" />
+  {% endif %}
+{% endblock %}
+
+{% block body_class %}is-paper{% endblock %}
+
+{% block content %}
+  <span id="publish_date" class="u-hide">{{ legacy.publish_date }}</span>
+  <span id="created_date" class="u-hide">{{ legacy.created }}</span>
+
+  <section class="p-section--hero">
+    <div class="grid-row">
+      <div class="grid-col-2 u-hide--small u-hide--medium">
+        {% if legacy.image %}
+          {% set is_dark = legacy.banner_class == "dark" and legacy.publish_date and legacy.publish_date < "2026-08-24" %}
+          <div class="p-image-container--3-2 p-engage-image-container{% if is_dark %} p-engage-image-container--dark{% endif %}">
+            <img class="p-image-container__image u-no-margin--top"
+                 src="{{ legacy.image }}"
+                 alt=""
+                 width="{{ legacy.image_width }}"
+                 height="{{ legacy.image_height }}" />
+          </div>
+        {% endif %}
+      </div>
+      <div class="grid-col-4">
+        <div class="p-section--shallow p-engage-page-hero">
+          <h1>{{ legacy.topic_name }}</h1>
+          <p class="u-no-padding--top p-heading--4">{{ legacy.subtitle }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="p-engage-page-content">
+    <section class="p-section">
+      <div class="grid-row">
+        <div class="u-fixed-width u-hide--small u-hide--medium grid-col-start-large-3">
+          <hr class="p-rule" />
+        </div>
+        <div class="grid-col-4 grid-col-start-large-3 grid-col-medium-4 p-engage-body">
+          {% block legacy_body %}{% endblock %}
+        </div>
+        <div class="grid-col-2 grid-col-medium-4 p-engage-form">
+          {% if legacy.form_id %}
+            {% if legacy.language and legacy.language != "en" %}
+              {% set form = "case-study/legacy/shared/_" + legacy.language + "_engage_form.html" %}
+              {% with id=legacy.form_id, returnURL=request.path ~ "#contact-form-success", cta=legacy.form_cta %}
+                {% include form %}
+              {% endwith %}
+            {% else %}
+              {% with form_id=legacy.form_id, formData=legacy.form_data, fieldsets=legacy.fieldsets, cta=legacy.form_cta %}
+                {% include "case-study/legacy/forms/_form-fields-compact.html" %}
+              {% endwith %}
+            {% endif %}
+          {% elif legacy.primary_link.startswith(("https://", "/")) %}
+            {% if legacy.meta_image %}
+              <div class="p-section--shallow u-hide--small u-hide--medium">
+                <div class="p-image-container--16-9 is-highlighted">
+                  <img class="p-image-container__image"
+                       src="{{ legacy.meta_image }}"
+                       alt=""
+                       width="{{ legacy.image_width }}" />
+                </div>
+              </div>
+            {% endif %}
+            <a href="{{ legacy.primary_link }}" class="p-button--positive">{{ legacy.primary_cta }}</a>
+          {% endif %}
+          <hr class="p-rule u-hide--large" />
+        </div>
+      </div>
+    </section>
+
+    {% if legacy.related_pages %}
+      <div class="p-section">
+        <div class="p-section--shallow">
+          <div class="u-fixed-width">
+            <hr class="p-rule" />
+            <h2>Additional resources</h2>
+          </div>
+        </div>
+        {% for page in legacy.related_pages[:3] %}
+          <div class="p-section--shallow">
+            <div class="grid-row">
+              {% if not loop.first %}<hr class="p-rule--muted" />{% endif %}
+              <div class="grid-col-2">
+                <h3 class="p-text--small-caps">{{ page.type }}</h3>
+              </div>
+              <div class="grid-col-2">
+                <div class="p-image-container--16-9">
+                  <a href="{{ page.path }}"
+                     tabindex="-1"
+                     aria-label="Navigate to {{ page.topic_name }}">
+                    <img class="p-image-container__image"
+                         src="{{ page.meta_image or 'https://assets.ubuntu.com/v1/c797f1d7-og_%20canonical.png' }}"
+                         alt="" />
+                  </a>
+                </div>
+              </div>
+              <div class="grid-col-4">
+                {% set title = dict(text=page.topic_name, link_attrs=dict(href=page.path)) %}
+                {% set description = dict(text=page.subtitle) %}
+                {% set article_config = dict(title=title, description=description) %}
+                {{ vf_article_block(article_config=article_config) }}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <script nonce="{{ csp_nonce }}">
+    (function() {
+      var form = document.querySelector(".p-engage-form");
+      var body = document.querySelector(".p-engage-body");
+      if (!form || !body) return;
+
+      function update() {
+        var formHeight = form.scrollHeight;
+        var bodyHeight = body.scrollHeight;
+        var viewportHeight = window.innerHeight;
+
+        if (formHeight > viewportHeight && bodyHeight > formHeight) {
+          form.classList.add("is-scrollable");
+        } else {
+          form.classList.remove("is-scrollable");
+        }
+      }
+
+      update();
+      window.addEventListener("resize", update);
+    })();
+  </script>
+{% endblock %}

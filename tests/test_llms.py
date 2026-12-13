@@ -37,6 +37,18 @@ class TestLlmsTxt(unittest.TestCase):
         assert "## Documentation" in body
         assert "[Juju]" in body
 
+    def test_published_legacy_case_studies_are_included(self):
+        body = self.client.get("/llms.txt").data.decode("utf-8")
+        self.assertIn(
+            "https://canonical.com/engage/es/"
+            "sicredi-openstack-case-study?format=md",
+            body,
+        )
+        self.assertNotIn(
+            "https://canonical.com/engage/es/airlock-azure-ubuntu-pro",
+            body,
+        )
+
 
 BASE_WITH_MAIN_PAGES = (
     "# Example\n\n"
@@ -226,9 +238,6 @@ class TestIsRenderable(unittest.TestCase):
 
     def test_discourse_paths_excluded(self):
         assert not llms._is_renderable(
-            "https://canonical.com/case-study/foo?format=md"
-        )
-        assert not llms._is_renderable(
             "https://canonical.com/maas/docs/3.7/?format=md"
         )
         assert not llms._is_renderable(
@@ -237,6 +246,9 @@ class TestIsRenderable(unittest.TestCase):
 
     def test_own_renderable_page_included(self):
         assert llms._is_renderable("https://canonical.com/foo?format=md")
+        assert llms._is_renderable(
+            "https://canonical.com/case-study/foo?format=md"
+        )
 
 
 def _stub_app():

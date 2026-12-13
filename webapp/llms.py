@@ -35,20 +35,17 @@ LLMS_FULL_TXT_PATH = os.path.join(REPO_ROOT, "templates", "llms-full.txt")
 
 URL_RE = re.compile(r"^https?://")
 
-# Path prefixes served live from a Discourse instance - product docs and
-# tutorials (canonicalwebteam.discourse Docs/Tutorials blueprints) or case
-# studies/events (Engage pages, also backed by Discourse) - rather than
-# rendered from this repo's own templates. See the blueprint registrations
-# in webapp/app.py for each of these. llms-full.txt must not fetch them:
-# the build environment has no Discourse API keys/allowlisting, and we
-# don't want to scrape and redistribute that content anyway.
+# Path prefixes served live from a Discourse instance - product docs,
+# tutorials and events - rather than rendered from this repo's own templates.
+# llms-full.txt must not fetch them: the build environment has no Discourse
+# API keys/allowlisting, and we don't want to scrape and redistribute that
+# content anyway.
 DISCOURSE_PATH_PREFIXES = (
     "/dqlite/docs",
     "/maas/docs",
     "/maas/tutorials",
     "/microk8s/docs",
     "/mir/docs",
-    "/case-study",
     "/events",
 )
 

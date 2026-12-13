@@ -56,6 +56,9 @@ from webapp.views import (
     build_case_study_index,
     case_study_metadata_json,
     case_study_metadata_yaml,
+    serve_case_study,
+    serve_legacy_case_study,
+    redirect_legacy_case_study,
     build_events_index,
     build_canonical_days_index,
     append_utms_cookie_to_ubuntu_links,
@@ -64,6 +67,10 @@ from webapp.views import (
     google_ads_verification,
 )
 from webapp.application import application_bp
+from webapp.case_studies import (
+    rewrite_case_study_parser_tree,
+    rewrite_case_study_sitemap,
+)
 from webapp.canonical_cla.views import (
     canonical_cla_api_github_login,
     canonical_cla_api_github_logout,
@@ -1620,15 +1627,23 @@ engage_pages = EngagePages(
 
 
 case_study_path = "/case-study"
-app.add_url_rule(
-    case_study_path, view_func=build_case_study_index(engage_pages)
-)
+app.add_url_rule(case_study_path, view_func=build_case_study_index())
 app.add_url_rule(
     f"{case_study_path}/metadata.json", view_func=case_study_metadata_json
 )
 app.add_url_rule(
     f"{case_study_path}/case-studies.yaml",
     view_func=case_study_metadata_yaml,
+)
+app.add_url_rule(
+    "/engage/<path:legacy_path>", view_func=serve_legacy_case_study
+)
+app.add_url_rule(
+    f"{case_study_path}/legacy/<path:legacy_path>",
+    view_func=redirect_legacy_case_study,
+)
+app.add_url_rule(
+    f"{case_study_path}/<path:page_path>", view_func=serve_case_study
 )
 
 
@@ -1637,6 +1652,7 @@ def noindex_case_study_previews(response):
     if "preview" in flask.request.args and (
         flask.request.path == case_study_path
         or flask.request.path.startswith(f"{case_study_path}/")
+        or flask.request.path.startswith("/engage/")
     ):
         response.headers["X-Robots-Tag"] = "noindex"
     return response
@@ -1725,6 +1741,7 @@ def build_sitemap_tree(exclude_paths=None):
                 directory_path, base_url, exclude_paths=exclude_paths
             )
             if xml_sitemap:
+                xml_sitemap = rewrite_case_study_sitemap(xml_sitemap)
                 with open(sitemap_path, "w") as f:
                     f.write(xml_sitemap)
                 logging.info(f"Sitemap saved to {sitemap_path}")
@@ -1790,6 +1807,7 @@ def get_sitemaps_tree():
         tree = directory_parser.scan_directory(
             templates_path, exclude_paths=DYNAMIC_SITEMAPS
         )
+        tree = rewrite_case_study_parser_tree(tree)
     except Exception as e:
         return {"Error:": str(e)}, 500
     return tree

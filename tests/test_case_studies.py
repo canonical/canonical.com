@@ -2,7 +2,7 @@ import datetime
 import os
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import flask
 import yaml
@@ -11,8 +11,9 @@ from webapp.case_studies import (
     ALLOWED_LANGUAGES,
     filter_case_studies,
     get_case_study_tags,
+    get_legacy_case_study_templates,
     get_static_case_studies,
-    merge_case_studies,
+    sort_case_studies,
 )
 from webapp.views import build_case_study_index
 from webapp.app import app
@@ -25,6 +26,7 @@ NON_PAGE_TEMPLATES = {
     "index.html",
     "base_case-study.html",
     "_case-study-card.html",
+    "legacy/base_legacy.html",
 }
 
 
@@ -55,6 +57,7 @@ class TestStaticCaseStudiesFile(unittest.TestCase):
     def setUpClass(cls):
         with open(CASE_STUDIES_FILE) as case_studies_file:
             cls.entries = yaml.safe_load(case_studies_file)
+        cls.legacy_templates = get_legacy_case_study_templates()
 
     def test_paths_are_unique(self):
         paths = [entry["path"] for entry in self.entries]
@@ -70,18 +73,19 @@ class TestStaticCaseStudiesFile(unittest.TestCase):
 
     def test_language_is_allowed(self):
         for entry in self.entries:
-            self.assertIn(
-                entry["language"],
-                ALLOWED_LANGUAGES,
-                f"{entry['path']}: unexpected language",
-            )
+            if entry["language"]:
+                self.assertIn(
+                    entry["language"],
+                    ALLOWED_LANGUAGES,
+                    f"{entry['path']}: unexpected language",
+                )
 
-    def test_active_is_a_boolean_string(self):
+    def test_active_preserves_legacy_values(self):
         for entry in self.entries:
             self.assertIn(
-                str(entry["active"]).lower(),
-                ("true", "false"),
-                f"{entry['path']}: active must be \"true\" or \"false\"",
+                entry["active"],
+                ("true", "false", "active", "True"),
+                f"{entry['path']}: unexpected active value",
             )
 
     def test_created_is_a_date(self):
@@ -89,29 +93,52 @@ class TestStaticCaseStudiesFile(unittest.TestCase):
             created = datetime.datetime.fromisoformat(str(entry["created"]))
             self.assertIsNotNone(created.tzinfo, entry["path"])
 
+    def test_entries_are_in_index_order(self):
+        sorted_entries = sort_case_studies(get_static_case_studies())
+        self.assertEqual(
+            [entry["path"] for entry in self.entries],
+            [entry["path"] for entry in sorted_entries],
+        )
+
+    def _template_for_entry(self, entry):
+        if "original_path" in entry:
+            return self.legacy_templates[entry["original_path"]]
+        return (
+            "case-study/"
+            + entry["path"].removeprefix("/case-study/")
+            + ".html"
+        )
+
     def test_every_entry_has_a_template(self):
         for entry in self.entries:
-            slug = entry["path"].rsplit("/", 1)[-1]
-            self.assertEqual(entry["path"], f"/case-study/{slug}")
-            template = os.path.join(CASE_STUDY_TEMPLATES_DIR, f"{slug}.html")
+            template = os.path.join(
+                "templates", self._template_for_entry(entry)
+            )
             self.assertTrue(
                 os.path.isfile(template),
                 f"{entry['path']}: missing template {template}",
             )
 
     def test_every_template_has_an_entry(self):
-        paths = {entry["path"] for entry in self.entries}
-        for filename in os.listdir(CASE_STUDY_TEMPLATES_DIR):
-            if not filename.endswith(".html"):
-                continue
-            if filename in NON_PAGE_TEMPLATES:
-                continue
-            slug = filename[: -len(".html")]
-            self.assertIn(
-                f"/case-study/{slug}",
-                paths,
-                f"{filename}: missing entry in {CASE_STUDIES_FILE}",
-            )
+        expected_templates = {
+            self._template_for_entry(entry) for entry in self.entries
+        }
+        for root, _, filenames in os.walk(CASE_STUDY_TEMPLATES_DIR):
+            for filename in filenames:
+                if not filename.endswith(".html") or filename.startswith("_"):
+                    continue
+                template = os.path.join(root, filename)
+                relative_path = os.path.relpath(
+                    template, CASE_STUDY_TEMPLATES_DIR
+                )
+                if relative_path in NON_PAGE_TEMPLATES:
+                    continue
+                template_name = "case-study/" + relative_path
+                self.assertIn(
+                    template_name,
+                    expected_templates,
+                    f"{relative_path}: missing entry in {CASE_STUDIES_FILE}",
+                )
 
 
 class TestGetStaticCaseStudies(unittest.TestCase):
@@ -137,68 +164,50 @@ class TestGetStaticCaseStudies(unittest.TestCase):
             ),
         )
 
+    def test_matches_discourse_metadata_normalisation(self):
+        source = _entry(language="English", path="/engage/ adlink")
+        source["original_path"] = source["path"]
+        source["meta_image"] = "//assets.ubuntu.com/v1/example.png"
+        (entry,) = self._load([source])
+        self.assertEqual(entry["language"], "en")
+        self.assertEqual(entry["path"], "/engage/adlink")
+        self.assertEqual(entry["original_path"], "/engage/adlink")
+        self.assertEqual(
+            entry["meta_image"], "https://assets.ubuntu.com/v1/example.png"
+        )
+
+    def test_preserves_legacy_active_capitalisation(self):
+        (entry,) = self._load([_entry(active="True")])
+        self.assertEqual(entry["active"], "True")
+
     def test_missing_file_returns_empty_list(self):
         self.assertEqual(
             get_static_case_studies("/nonexistent/case-studies.yaml"), []
         )
 
 
-class TestMergeCaseStudies(unittest.TestCase):
-    def test_static_entry_wins_over_discourse_with_same_path(self):
-        static = [
-            {
-                "topic_name": "Static",
-                "path": "/case-study/shared",
-                "created": datetime.datetime(
-                    2026, 1, 2, tzinfo=datetime.timezone.utc
-                ),
-            }
-        ]
-        discourse = [
-            {
-                "topic_name": "Legacy",
-                "path": "/case-study/shared",
-                "created": datetime.datetime(
-                    2026, 1, 1, tzinfo=datetime.timezone.utc
-                ),
-            }
-        ]
-        (merged,) = merge_case_studies(static, discourse)
-        self.assertEqual(merged["topic_name"], "Static")
-
+class TestSortCaseStudies(unittest.TestCase):
     def test_sorted_by_created_newest_first(self):
-        static = [
+        entries = [
             {
-                "topic_name": "Newer static",
-                "path": "/case-study/newer",
-                "active": "true",
-                "created": datetime.datetime(
-                    2026, 2, 1, tzinfo=datetime.timezone.utc
-                ),
-            }
-        ]
-        discourse = [
-            {
-                "topic_name": "Older legacy",
-                "path": "/engage/older",
+                "path": "/case-study/older",
                 "active": "true",
                 "created": datetime.datetime(
                     2025, 2, 1, tzinfo=datetime.timezone.utc
                 ),
             },
             {
-                "topic_name": "Newest legacy",
-                "path": "/engage/newest",
+                "path": "/case-study/newest",
                 "active": "true",
                 "created": datetime.datetime(
                     2026, 3, 1, tzinfo=datetime.timezone.utc
                 ),
             },
         ]
-        merged = merge_case_studies(static, discourse)
+        sorted_entries = sort_case_studies(entries)
         self.assertEqual(
-            [entry["topic_name"] for entry in merged],
-            ["Newest legacy", "Newer static", "Older legacy"],
+            [entry["path"] for entry in sorted_entries],
+            ["/case-study/newest", "/case-study/older"],
         )
 
     def test_inactive_entries_sort_after_active_entries(self):
@@ -218,11 +227,11 @@ class TestMergeCaseStudies(unittest.TestCase):
                 ),
             },
         ]
-        merged = merge_case_studies([], entries)
-        self.assertEqual(merged[0]["path"], "/engage/active")
+        sorted_entries = sort_case_studies(entries)
+        self.assertEqual(sorted_entries[0]["path"], "/engage/active")
 
     def test_missing_created_sorts_last(self):
-        discourse = [
+        entries = [
             {"topic_name": "No date", "path": "/engage/no-date"},
             {
                 "topic_name": "Dated",
@@ -232,8 +241,8 @@ class TestMergeCaseStudies(unittest.TestCase):
                 ),
             },
         ]
-        merged = merge_case_studies([], discourse)
-        self.assertEqual(merged[-1]["topic_name"], "No date")
+        sorted_entries = sort_case_studies(entries)
+        self.assertEqual(sorted_entries[-1]["topic_name"], "No date")
 
 
 class TestFilterCaseStudies(unittest.TestCase):
@@ -244,11 +253,11 @@ class TestFilterCaseStudies(unittest.TestCase):
             _entry("/case-study/c", language="en", active="false"),
         ]
 
-    def test_no_filters_includes_inactive(self):
+    def test_no_filters_excludes_inactive(self):
         filtered = filter_case_studies(self.entries)
         self.assertEqual(
             [entry["path"] for entry in filtered],
-            ["/case-study/a", "/case-study/b", "/case-study/c"],
+            ["/case-study/a", "/case-study/b"],
         )
 
     def test_language_filter(self):
@@ -283,7 +292,7 @@ class TestBuildCaseStudyIndex(unittest.TestCase):
     def tearDown(self):
         self.app_context.pop()
 
-    def _legacy_entry(self, path, created, **extra):
+    def _case_study(self, path, created, **extra):
         entry = {
             "topic_name": path,
             "path": path,
@@ -297,173 +306,213 @@ class TestBuildCaseStudyIndex(unittest.TestCase):
 
     @patch("webapp.views.flask.render_template")
     @patch("webapp.views.get_static_case_studies")
-    def test_merges_filters_and_paginates(
+    def test_sorts_filters_and_paginates_locally(
         self, mock_static, mock_render_template
     ):
         mock_static.return_value = [
-            {
-                "topic_name": "Static",
-                "path": "/case-study/static",
-                "created": datetime.datetime(
-                    2026, 1, 2, tzinfo=datetime.timezone.utc
-                ),
-                "active": "true",
-                "type": "case study",
-            }
+            self._case_study("/case-study/older", (2025, 1, 1)),
+            self._case_study("/engage/newer", (2026, 1, 1)),
+            self._case_study("/engage/inactive", (2026, 2, 1), active="false"),
         ]
-        engage_docs = MagicMock()
-        engage_docs.api.base_url = "https://discourse.ubuntu.com/"
-        engage_docs.get_index.return_value = (
-            [
-                self._legacy_entry("/case-study/static", (2025, 1, 1)),
-                self._legacy_entry("/engage/legacy", (2026, 1, 1)),
-            ],
-            2,
-            2,
-            2,
-        )
-        engage_docs.get_engage_pages_tags.return_value = {"cloud"}
 
         with self.app.test_request_context("/case-study"):
-            build_case_study_index(engage_docs)()
+            build_case_study_index()()
 
-        engage_docs.get_index.assert_called_once_with(
-            1000, 0, key="type", value="case study"
-        )
         context = mock_render_template.call_args[1]
-        metadata = context["metadata"]
-        # The static entry wins over the legacy topic with the same
-        # path; the remaining legacy page is rewritten to ubuntu.com
         self.assertEqual(
-            [entry["topic_name"] for entry in metadata],
-            ["Static", "/engage/legacy"],
-        )
-        self.assertEqual(
-            metadata[1]["path"], "https://ubuntu.com/engage/legacy"
+            [entry["path"] for entry in context["metadata"]],
+            [
+                "/engage/newer",
+                "/case-study/older",
+            ],
         )
         self.assertEqual(context["total_pages"], 1)
 
     @patch("webapp.views.flask.render_template")
     @patch("webapp.views.get_static_case_studies")
-    def test_language_filter_applies_to_both_sources(
-        self, mock_static, mock_render_template
-    ):
+    def test_language_filter(self, mock_static, mock_render_template):
         mock_static.return_value = [
-            {
-                "topic_name": "Static DE",
-                "path": "/case-study/static-de",
-                "created": datetime.datetime(
-                    2026, 1, 2, tzinfo=datetime.timezone.utc
-                ),
-                "language": "de",
-                "active": "true",
-                "type": "case study",
-            }
+            self._case_study("/engage/german", (2026, 1, 2), language="de"),
+            self._case_study("/engage/english", (2026, 1, 1), language="en"),
         ]
-        engage_docs = MagicMock()
-        engage_docs.api.base_url = "https://discourse.ubuntu.com/"
-        engage_docs.get_index.return_value = (
-            [self._legacy_entry("/engage/legacy-en", (2026, 1, 1))],
-            1,
-            1,
-            1,
-        )
-        engage_docs.get_engage_pages_tags.return_value = set()
 
         with self.app.test_request_context("/case-study?language=de"):
-            build_case_study_index(engage_docs)()
+            build_case_study_index()()
 
         metadata = mock_render_template.call_args[1]["metadata"]
         self.assertEqual(
-            [entry["topic_name"] for entry in metadata], ["Static DE"]
+            [entry["path"] for entry in metadata],
+            ["/engage/german"],
         )
 
     @patch("webapp.views.flask.render_template")
-    @patch("webapp.views.get_static_case_studies", return_value=[])
-    def test_fetches_all_discourse_batches(self, mock_static, mock_render):
-        engage_docs = MagicMock()
-        first_batch = [
-            self._legacy_entry(f"/engage/{i}", (2025, 1, 1))
-            for i in range(1000)
+    @patch("webapp.views.get_static_case_studies")
+    def test_second_page(self, mock_static, mock_render_template):
+        mock_static.return_value = [
+            self._case_study(f"/engage/{i}", (2026, 1, 1)) for i in range(25)
         ]
-        last_entry = self._legacy_entry("/engage/last", (2024, 1, 1))
-        engage_docs.get_index.side_effect = [
-            (first_batch, 1001, 1001, 1001),
-            ([last_entry], 1001, 1001, 1001),
+
+        with self.app.test_request_context("/case-study?page=2"):
+            build_case_study_index()()
+
+        context = mock_render_template.call_args[1]
+        self.assertEqual(len(context["metadata"]), 4)
+        self.assertEqual(context["total_pages"], 2)
+
+
+class TestLegacyCaseStudyPages(unittest.TestCase):
+    def test_every_legacy_page_renders(self):
+        client = app.test_client()
+        with open(CASE_STUDIES_FILE) as case_studies_file:
+            entries = yaml.safe_load(case_studies_file)
+
+        legacy_entries = [
+            entry
+            for entry in entries
+            if "original_path" in entry and entry["active"] != "false"
         ]
-        engage_docs.get_engage_pages_tags.return_value = set()
+        self.assertEqual(len(legacy_entries), 78)
+        for entry in legacy_entries:
+            with self.subTest(path=entry["path"]):
+                response = client.get(entry["path"])
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b"p-engage-page-content", response.data)
 
-        with self.app.test_request_context("/case-study?page=48"):
-            build_case_study_index(engage_docs)()
-
-        self.assertEqual(engage_docs.get_index.call_count, 2)
-        engage_docs.get_index.assert_any_call(
-            1000, 1000, key="type", value="case study"
+    def test_interim_url_redirects_to_original(self):
+        response = app.test_client().get(
+            "/case-study/legacy/es/sicredi-openstack-case-study"
         )
-        self.assertEqual(mock_render.call_args[1]["total_pages"], 48)
+        self.assertEqual(response.status_code, 301)
         self.assertEqual(
-            mock_render.call_args[1]["metadata"][-1]["path"],
-            "https://ubuntu.com/engage/last",
+            response.headers["Location"],
+            "/engage/es/sicredi-openstack-case-study",
         )
 
-    @patch("webapp.views.flask.render_template")
-    @patch("webapp.views.get_static_case_studies", return_value=[])
-    def test_reuses_legacy_metadata_without_mutating_it(
-        self, mock_static, mock_render
-    ):
-        engage_docs = MagicMock()
-        engage_docs.get_index.return_value = (
-            [self._legacy_entry("/engage/example", (2026, 1, 1))],
-            1,
-            1,
-            1,
+    def test_legacy_page_supports_markdown(self):
+        response = app.test_client().get(
+            "/engage/es/sicredi-openstack-case-study?format=md"
         )
-        engage_docs.get_engage_pages_tags.return_value = {"cloud"}
-        view = build_case_study_index(engage_docs)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "text/markdown")
+        self.assertIn("Desafío", response.get_data(as_text=True))
 
-        for path in ("/case-study", "/case-study?tag=cloud"):
-            with self.app.test_request_context(path):
-                view()
+    def test_inactive_pages_are_not_accessible(self):
+        client = app.test_client()
+        for path in (
+            "/engage/es/airlock-azure-ubuntu-pro",
+            "/engage/es/"
+            "mantenimiento-seguridad-paquetes-php-desactualizados-ubuntu-pro",
+            "/case-study/legacy/es/airlock-azure-ubuntu-pro",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(client.get(path).status_code, 404)
 
-        engage_docs.get_index.assert_called_once()
-        engage_docs.get_engage_pages_tags.assert_called_once()
+    def test_whitespace_url_redirects_to_clean_url(self):
+        client = app.test_client()
+        response = client.get("/engage/%20adlink-funcode-case-study")
+        self.assertEqual(response.status_code, 301)
         self.assertEqual(
-            engage_docs.get_index.return_value[0][0]["path"],
-            "/engage/example",
+            response.headers["Location"], "/engage/adlink-funcode-case-study"
         )
+        self.assertEqual(
+            client.get(response.headers["Location"]).status_code, 200
+        )
+
+    def test_forms_and_related_resources(self):
+        client = app.test_client()
+        checks = [
+            (
+                "/engage/uidai-hpe-microservice-architecture",
+                ["6248", "https://ubuntu.com/marketo/submit"],
+            ),
+            (
+                "/engage/rehrig-pacific-secures-edge-AI",
+                ["Download Now"],
+            ),
+            (
+                "/engage/it/" "atresmedia-charmed-kubernetes-case-study",
+                ["mktoForm_4148", "https://ubuntu.com/marketo/submit"],
+            ),
+            (
+                "/engage/es/lucid-cumplimiento-fedramp-aws",
+                [
+                    "Additional resources",
+                    "https://ubuntu.com/engage/es/ubuntu-pro",
+                ],
+            ),
+        ]
+        for path, expected_content in checks:
+            with self.subTest(path=path):
+                html = client.get(path).get_data(as_text=True)
+                for content in expected_content:
+                    self.assertIn(content, html)
+
+
+class TestStaticCaseStudyPages(unittest.TestCase):
+    def test_static_pages_render(self):
+        client = app.test_client()
+        with open(CASE_STUDIES_FILE) as case_studies_file:
+            entries = yaml.safe_load(case_studies_file)
+        for entry in entries:
+            if "original_path" in entry or entry["active"] == "false":
+                continue
+            with self.subTest(path=entry["path"]):
+                self.assertEqual(client.get(entry["path"]).status_code, 200)
+
+    @patch("webapp.views.get_static_case_studies")
+    def test_inactive_static_page_is_not_accessible(self, mock_entries):
+        mock_entries.return_value = [
+            {"path": "/case-study/esa", "active": "false"}
+        ]
+        response = app.test_client().get("/case-study/esa")
+        self.assertEqual(response.status_code, 404)
 
 
 class TestCaseStudyMetadataEndpoints(unittest.TestCase):
-    def test_json_metadata_contains_static_case_studies(self):
+    def test_json_metadata_contains_published_cards(self):
         response = app.test_client().get("/case-study/metadata.json")
         self.assertEqual(response.status_code, 200)
 
         data = response.get_json()
         with open(CASE_STUDIES_FILE) as case_studies_file:
-            expected = yaml.safe_load(case_studies_file)
-        self.assertEqual(data["total_count"], len(expected))
-        self.assertEqual(len(data["pages"]), len(expected))
+            source_entries = yaml.safe_load(case_studies_file)
+        expected_paths = {
+            entry["path"]
+            for entry in source_entries
+            if entry["active"] != "false"
+        }
+        self.assertEqual(data["total_count"], 99)
+        self.assertEqual(len(data["pages"]), 99)
         self.assertEqual(
-            {page["path"] for page in data["pages"]},
-            {entry["path"] for entry in expected},
+            {page["path"] for page in data["pages"]}, expected_paths
         )
         for page in data["pages"]:
             self.assertEqual(page["type"], "case study")
+            self.assertNotIn("active", page)
+            self.assertNotIn("original_path", page)
+            self.assertNotIn("discourse_url", page)
+            self.assertNotIn(" ", page["path"])
             datetime.datetime.fromisoformat(page["created"])
 
-    def test_yaml_metadata_matches_the_source_file(self):
-        response = app.test_client().get("/case-study/case-studies.yaml")
+    def test_yaml_metadata_matches_the_json_api(self):
+        client = app.test_client()
+        response = client.get("/case-study/case-studies.yaml")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/yaml")
 
-        with open(CASE_STUDIES_FILE) as case_studies_file:
-            expected = yaml.safe_load(case_studies_file)
-        self.assertEqual(yaml.safe_load(response.get_data()), expected)
+        json_pages = client.get("/case-study/metadata.json").get_json()[
+            "pages"
+        ]
+        self.assertEqual(yaml.safe_load(response.get_data()), json_pages)
 
 
 class TestCaseStudyPreviewRobots(unittest.TestCase):
     def test_preview_urls_are_noindex(self):
-        for path in ("/case-study?preview", "/case-study/esa?preview"):
+        for path in (
+            "/case-study?preview",
+            "/case-study/esa?preview",
+            "/engage/es/sicredi-openstack-case-study?preview",
+        ):
             with self.subTest(path=path):
                 with app.test_request_context(path):
                     response = app.process_response(app.make_response("ok"))

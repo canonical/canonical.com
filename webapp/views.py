@@ -15,11 +15,13 @@ from cachetools import TTLCache, cached
 import re
 
 from webapp.case_studies import (
-    CASE_STUDIES_FILE,
     filter_case_studies,
     get_case_study_tags,
+    get_legacy_case_study_templates,
+    get_public_case_studies,
     get_static_case_studies,
-    merge_case_studies,
+    is_case_study_published,
+    sort_case_studies,
 )
 from webapp.utils.constants import CACHE_TTL
 
@@ -47,44 +49,7 @@ def json_asset_query(file_name):
 
 
 # Case studies
-def build_case_study_index(engage_docs):
-    @cached(cache=TTLCache(maxsize=1, ttl=CACHE_TTL))
-    def legacy_case_studies():
-        discourse_case_studies = []
-        batch_size = 1000
-        batch_offset = 0
-        total = 1
-        while batch_offset < total:
-            batch, _, _, total = engage_docs.get_index(
-                batch_size,
-                batch_offset,
-                key="type",
-                value="case study",
-            )
-            discourse_case_studies.extend(batch)
-            if not batch:
-                break
-            batch_offset += batch_size
-
-        fields = (
-            "topic_name",
-            "path",
-            "subtitle",
-            "tags",
-            "meta_image",
-            "language",
-            "active",
-            "created",
-        )
-        return [
-            {key: entry[key] for key in fields if key in entry}
-            for entry in discourse_case_studies
-        ]
-
-    @cached(cache=TTLCache(maxsize=1, ttl=CACHE_TTL))
-    def legacy_tags():
-        return engage_docs.get_engage_pages_tags()
-
+def build_case_study_index():
     def case_study_index():
         page = flask.request.args.get("page", default=1, type=int)
         preview = flask.request.args.get("preview")
@@ -93,31 +58,16 @@ def build_case_study_index(engage_docs):
         limit = 21
         offset = (page - 1) * limit
 
-        static_case_studies = get_static_case_studies()
-        all_case_studies = merge_case_studies(
-            static_case_studies, legacy_case_studies()
-        )
+        case_studies = sort_case_studies(get_static_case_studies())
         filtered_case_studies = filter_case_studies(
-            all_case_studies, language=language, tag=tag
+            case_studies, language=language, tag=tag
         )
         current_total = len(filtered_case_studies)
         total_pages = math.ceil(current_total / limit)
-        metadata = [
-            dict(entry)
-            for entry in filtered_case_studies[offset : offset + limit]
-        ]
-
-        for case_study in metadata:
-            path = case_study["path"]
-            if path.startswith("/engage"):
-                case_study["path"] = "https://ubuntu.com" + path
-
-        tags = legacy_tags()
-        processed_tags = get_case_study_tags(static_case_studies, tags)
+        metadata = filtered_case_studies[offset : offset + limit]
 
         return flask.render_template(
             "case-study/index.html",
-            forum_url=engage_docs.api.base_url,
             metadata=metadata,
             page=page,
             preview=preview,
@@ -125,26 +75,69 @@ def build_case_study_index(engage_docs):
             posts_per_page=limit,
             total_pages=total_pages,
             current_page=page,
-            tags=processed_tags,
+            tags=get_case_study_tags(case_studies),
         )
 
     return case_study_index
 
 
 def case_study_metadata_json():
-    """Expose static case-study metadata for other Canonical sites."""
-    pages = []
-    for entry in get_static_case_studies():
-        pages.append({**entry, "created": entry["created"].isoformat()})
+    """Expose published case-study cards for other Canonical sites."""
+    pages = get_public_case_studies()
     return flask.jsonify({"total_count": len(pages), "pages": pages})
 
 
 def case_study_metadata_yaml():
-    """Serve the source YAML for static case-study metadata."""
-    file_path = Path(flask.current_app.root_path).parent / CASE_STUDIES_FILE
-    response = flask.send_file(file_path, mimetype="application/yaml")
+    """Expose published case-study cards as YAML."""
+    response = flask.make_response(
+        yaml.safe_dump(
+            get_public_case_studies(), sort_keys=False, allow_unicode=True
+        )
+    )
+    response.headers["Content-Type"] = "application/yaml; charset=utf-8"
     response.cache_control.max_age = CACHE_TTL
     return response
+
+
+def serve_case_study(page_path):
+    """Serve a published static case study from its YAML entry."""
+    requested_path = f"/case-study/{page_path}"
+    entry = next(
+        (
+            entry
+            for entry in get_static_case_studies()
+            if entry["path"] == requested_path
+            and entry.get("active") != "false"
+        ),
+        None,
+    )
+    if not entry:
+        flask.abort(404)
+    return flask.render_template(f"case-study/{page_path}.html")
+
+
+def serve_legacy_case_study(legacy_path):
+    """Serve a migrated case study at its original /engage URL."""
+    original_path = f"/engage/{legacy_path}"
+    cleaned_path = "/".join(part.strip() for part in original_path.split("/"))
+    if cleaned_path != original_path and is_case_study_published(cleaned_path):
+        return flask.redirect(cleaned_path, code=301)
+    template = get_legacy_case_study_templates().get(original_path)
+    if not template or not is_case_study_published(original_path):
+        flask.abort(404)
+    return flask.render_template(template)
+
+
+def redirect_legacy_case_study(legacy_path):
+    """Redirect the interim /case-study/legacy URL to the original URL."""
+    template = f"case-study/legacy/{legacy_path}.html"
+    legacy_templates = get_legacy_case_study_templates()
+    for original_path, template_path in legacy_templates.items():
+        if template_path == template and is_case_study_published(
+            original_path
+        ):
+            return flask.redirect(original_path, code=301)
+    flask.abort(404)
 
 
 # Events

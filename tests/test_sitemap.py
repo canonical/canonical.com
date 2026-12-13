@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import logging
 import re
 import os
+import tempfile
 import xml.etree.ElementTree as ET
 from webapp.app import app, build_sitemap_tree
 from webapp.sitemaps import knowledge_sitemap, careers_sitemap
@@ -29,6 +30,27 @@ class TestSitemapTree(unittest.TestCase):
         assert response.status_code == 200
         assert response.headers["Content-Type"] == "application/xml"
         assert "<urlset" in response.data.decode("utf-8")
+
+    def test_case_study_urls_use_original_routes(self):
+        with app.app_context(), tempfile.TemporaryDirectory() as directory:
+            create_sitemap = build_sitemap_tree().__closure__[0].cell_contents
+            xml_sitemap = create_sitemap(
+                os.path.join(directory, "sitemap_tree.xml")
+            )
+
+        self.assertNotIn("/case-study/legacy/", xml_sitemap)
+        self.assertIn(
+            "https://canonical.com/engage/es/" "sicredi-openstack-case-study",
+            xml_sitemap,
+        )
+        self.assertIn(
+            "https://canonical.com/engage/adlink-funcode-case-study",
+            xml_sitemap,
+        )
+        self.assertNotIn(
+            "https://canonical.com/engage/es/airlock-azure-ubuntu-pro",
+            xml_sitemap,
+        )
 
     def test_sitemap_parser(self):
         """
