@@ -8,6 +8,7 @@
 {% from "macros/_macros-text.jinja" import text %}
 {% from "macros/_macros-image.jinja" import image_wrapper %}
 {% from "macros/_macros-cta.jinja" import cta %}
+{% from "macros/_macros-lite-video.jinja" import lite_video %}
 
 {% block title %}Millicom adopts open source to modernize their cloud{% endblock %}
 
@@ -17,6 +18,13 @@
 
 {% block meta_company_name %}Millicom{% endblock %}
 {% block meta_copydoc %}https://docs.google.com/document/d/12DtGcarwszHzs-jRQji3_WNlohIbSIUKJFwdL7Uou1A/edit?tab=t.0{% endblock %}
+
+{% block extra_metatags %}
+  <script type="module"
+          src="https://cdn.jsdelivr.net/npm/@justinribeiro/lite-youtube@1.9.0/lite-youtube.min.js"
+          integrity="sha384-krUlgvxdz2iSLnbpvxj8zLWWUCa3QxzwLbW3EXmbzXCoAQ+ANH1cWJYRMc/TErh+"
+          crossorigin="anonymous" nonce="{{ csp_nonce }}"></script>
+{% endblock extra_metatags %}
 
 {% block inner_content %}
   {%- call(slot) vf_hero(
@@ -111,7 +119,7 @@
   {%- call(slot) text() -%}
     {%- if slot == 'content' -%}
       <p>
-        Finally, expanding into new territories offered new opportunities and new challenges. Millicom had a video standardization project underway that was originally intended to serve 400,000 subscribers. But with the acquisition of the Columbian telecommunications operator Coltel, the scope of the project expanded to as many as 4 million subscribers. It was critical that the technologies that Millicom chose for the project could be standardized across the stack, and supported in the long term, to gain a return on their investment.
+        Finally, expanding into new territories offered new opportunities and new challenges. Millicom had a video standardization project underway that was originally intended to serve 400,000 subscribers. But with the acquisition of the Colombian telecommunications operator Coltel, the scope of the project expanded to as many as 4 million subscribers. It was critical that the technologies that Millicom chose for the project could be standardized across the stack, and supported in the long term, to gain a return on their investment.
       </p>
     {%- endif -%}
   {%- endcall -%}
@@ -123,6 +131,12 @@
     citation_source_organisation_text="Millicom",
     is_shallow=True
   ) -%}
+  {%- endcall -%}
+
+  {%- call(slot) text(title="Watch the video testimonial") -%}
+    {%- if slot == 'content' -%}
+      {{ lite_video(video_id="WB27ylDQcbg", video_title="Millicom video testimonial") }}
+    {%- endif -%}
   {%- endcall -%}
 
   {%- call(slot) text(title="Solution") -%}
