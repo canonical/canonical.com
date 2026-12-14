@@ -120,7 +120,7 @@ class TestSitemapTree(unittest.TestCase):
         assert response.status_code == 200
         assert b"Sitemap successfully generated" in response.data
 
-    @patch("webapp.app.directory_parser.generate_sitemap", return_value="")
+    @patch("webapp.app.generate_sitemap", return_value="")
     @patch("builtins.open")
     @patch("os.getcwd", return_value="/invalid/path")
     def test_create_sitemap_empty(self, mock_getcwd, mock_open, mock_generate):
@@ -132,7 +132,7 @@ class TestSitemapTree(unittest.TestCase):
         self.assertEqual(result, ({"error:", "Sitemap is empty"}, 400))
 
     @patch(
-        "webapp.app.directory_parser.generate_sitemap",
+        "webapp.app.generate_sitemap",
         return_value="<urlset/>",
     )
     @patch("builtins.open", unittest.mock.mock_open(read_data="<urlset/>"))
@@ -150,7 +150,7 @@ class TestSitemapTree(unittest.TestCase):
         assert response.headers["Content-Type"] == "application/xml"
         mock_generate.assert_called_once()
 
-    @patch("webapp.app.directory_parser.generate_sitemap", return_value="")
+    @patch("webapp.app.generate_sitemap", return_value="")
     @patch("webapp.app.os.path.exists", return_value=False)
     def test_sitemap_unavailable(self, mock_exists, mock_generate):
         """
@@ -162,7 +162,7 @@ class TestSitemapTree(unittest.TestCase):
         assert response.get_json() == {"error": "Sitemap not available"}
 
     @patch(
-        "webapp.app.directory_parser.generate_sitemap",
+        "webapp.app.generate_sitemap",
         return_value="<urlset/>",
     )
     @patch("builtins.open", unittest.mock.mock_open())
@@ -176,7 +176,7 @@ class TestSitemapTree(unittest.TestCase):
         mock_generate.assert_called_once()
 
     @patch(
-        "webapp.app.directory_parser.generate_sitemap",
+        "webapp.app.generate_sitemap",
         side_effect=Exception("fail"),
     )
     @patch("builtins.open")
