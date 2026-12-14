@@ -27,7 +27,7 @@ import sentry_sdk
 # Packages
 from sentry_sdk.integrations.flask import FlaskIntegration
 from canonicalwebteam import image_template
-from canonicalwebteam.blog import BlogAPI, BlogViews, build_blueprint
+from canonicalwebteam.blog import CmsBlogAPI, CmsBlogViews, build_blueprint
 from canonicalwebteam.discourse import (
     DiscourseAPI,
     DocParser,
@@ -130,6 +130,11 @@ app = FlaskBase(
 # Markdown endpoint for LLM/crawler optimization
 # Serves any page as Markdown via ?format=md query parameter
 MarkdownResponse(app)
+
+# The sites CMS blog API. Override for staging, or to point at a local CMS.
+blog_api_url = os.environ.get(
+    "BLOG_API_URL", "http://localhost:8000/api/v3/blog"
+)
 
 RECAPTCHA_CONFIG = load_recaptcha_config()
 RECAPTCHA_SITE_KEY = RECAPTCHA_CONFIG.get("site_key")
@@ -288,15 +293,18 @@ app.add_url_rule("/Google-Ads.txt", view_func=google_ads_verification)
 
 
 # OpenStack resources blog section
-# tag_ids:
-# openstack - 1327
+# The CMS is the source of posts; the site's scope is the canonical-blog
+# category plus the OpenStack tag.
 def render_openstack_blogs():
-    blogs = BlogViews(
-        api=BlogAPI(session=get_requests_session()),
-        category_ids=[4878],
+    blogs = CmsBlogViews(
+        api=CmsBlogAPI(
+            session=get_requests_session(),
+            api_url=blog_api_url,
+        ),
+        categories=["canonical-blog"],
         # kubeflow-news, not-ubuntu, langkr
-        excluded_tags=[3408, 3960, 4491],
-        tag_ids=[1327],
+        excluded_tags=["kubeflow-news", "not-ubuntu", "langkr"],
+        tags=["openstack"],
         per_page=4,
         blog_title="OpenStack blogs",
     )
@@ -955,9 +963,9 @@ class BlogSitemapPage(BlogView):
             return response
 
 
-blog_views = BlogViews(
-    api=BlogAPI(session=get_requests_session()),
-    category_ids=[4878],
+blog_views = CmsBlogViews(
+    api=CmsBlogAPI(session=get_requests_session(), api_url=blog_api_url),
+    categories=["canonical-blog"],
     per_page=16,
 )
 
@@ -970,9 +978,9 @@ app.add_url_rule(
     view_func=BlogSitemapPage.as_view("sitemap_page", blog_views=blog_views),
 )
 
-latest_news_blog_views = BlogViews(
-    api=BlogAPI(session=get_requests_session()),
-    category_ids=[4881],  # announcements
+latest_news_blog_views = CmsBlogViews(
+    api=CmsBlogAPI(session=get_requests_session(), api_url=blog_api_url),
+    categories=["announcements"],
     per_page=16,
 )
 
@@ -1393,17 +1401,18 @@ tutorials_discourse.init_app(app)
 
 
 MAAS_BLOG_URL = "/maas/blog"
-maas_blog_api = BlogAPI(
+maas_blog_api = CmsBlogAPI(
     session=search_session,
+    api_url=blog_api_url,
     thumbnail_width=354,
     thumbnail_height=199,
 )
 maas_blog = build_blueprint(
-    BlogViews(
+    CmsBlogViews(
         api=maas_blog_api,
         blog_title="MAAS Blog",
-        tag_ids=[1304],
-        category_ids=[4878],
+        tags=["maas"],
+        categories=["canonical-blog"],
     ),
 )
 
