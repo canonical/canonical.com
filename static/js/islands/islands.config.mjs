@@ -179,5 +179,7 @@ export function defineIslands(repoRoot) {
     "kafka-page": { hydrate: false, territory: "vanilla", props: {} },
     "data-page": { hydrate: true, territory: "vanilla", props: {} },
     "solutions-page": { hydrate: true, territory: "vanilla", props: {} },
+    // A demo page: mostly Vanilla, with a few pragma components.
+    "demo-page": { hydrate: true, territory: "vanilla", props: {} },
   };
 }

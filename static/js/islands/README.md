@@ -128,6 +128,8 @@ Three of the site's pages are rebuilt as islands, using only compiled macros and
 
 The JS figures include the 25 KB loader that every hydrated page shares.
 
+`/islands-example/demo` (`DemoPage`) is a demo rather than a port: a data support request page built from four macros and a Vanilla form, with four pragma components. These are the breadcrumbs, a notice, a Badge that counts the form's Vanilla checkboxes, and a Modal that reviews the choices before linking to `/contact-us`.
+
 - **Content is written in the component**, as it is in the Jinja page: each macro call with its arguments inline, and Vanilla markup around them. Solutions is the exception. Its seven areas share one layout, and the side navigation and the small-screen accordion list the same areas, so they're data in `pages/solutions.ts`, laid out by `pages/SolutionArea.svelte`.
 - Links that opened a Marketo form on the real page (`js-invoke-modal`) go to `/contact-us`.
 - **Some patterns have no macro.** Pages build tabs, logo strips and the side navigation from Vanilla's classes, with scripts such as `tabbed-content.js` adding the behaviour. `vanilla/components/` has Svelte versions that do both: `Tabs` (arrow keys, Home and End, roving `tabindex`), `LogoSection`, and `SideNavigation` (sticky, with the same scroll spy as `active-nav-scroll.js`). They're exported from `../vanilla` beside the macros.
