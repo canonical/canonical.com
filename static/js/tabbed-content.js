@@ -219,9 +219,24 @@
         if (tabElement === tab) {
           tabElement.setAttribute("aria-selected", true);
           content.classList.remove("u-hide");
+          content.removeAttribute("hidden");
+          // Restore the panel's original tabindex (if it had one) so it
+          // can receive focus again (e.g. on tab click and shift+tab)
+          if (content.dataset.tabindex) {
+            content.setAttribute("tabindex", content.dataset.tabindex);
+          } else {
+            content.removeAttribute("tabindex");
+          }
         } else {
           tabElement.setAttribute("aria-selected", false);
           content.classList.add("u-hide");
+          // Remember the panel's tabindex once, then make the hidden panel
+          // unfocusable so keyboard focus cannot land inside it
+          if (content.dataset.tabindex === undefined) {
+            content.dataset.tabindex = content.getAttribute("tabindex") || "";
+          }
+          content.setAttribute("hidden", "");
+          content.setAttribute("tabindex", "-1");
         }
       });
     });
@@ -313,9 +328,20 @@
         boards.forEach((board) => {
           if (board.id === dropdownValue) {
             board.classList.remove("u-hide");
+            board.removeAttribute("hidden");
+            if (board.dataset.tabindex) {
+              board.setAttribute("tabindex", board.dataset.tabindex);
+            } else {
+              board.removeAttribute("tabindex");
+            }
             board.focus();
           } else {
             board.classList.add("u-hide");
+            if (board.dataset.tabindex === undefined) {
+              board.dataset.tabindex = board.getAttribute("tabindex") || "";
+            }
+            board.setAttribute("hidden", "");
+            board.setAttribute("tabindex", "-1");
           }
         });
       });
