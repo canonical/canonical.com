@@ -118,6 +118,17 @@ class TestMissingDocsToHub(unittest.TestCase):
     def test_retired_charmed_osm_page_is_gone(self):
         self.assertEqual(self.client.get("/juju/charmed-osm").status_code, 410)
 
+    def test_error_pages_name_the_bug_report_link(self):
+        for path in ("/no-such-page", "/juju/charmed-osm"):
+            with self.subTest(path=path):
+                body = self.client.get(path).get_data(as_text=True)
+
+                self.assertIn(
+                    'aria-label="File a bug on the canonical.com GitHub '
+                    'repository"',
+                    body,
+                )
+
     def test_maas_install_is_permanent(self):
         response = self.client.get("/maas/install")
 
