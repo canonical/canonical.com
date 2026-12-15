@@ -1,13 +1,10 @@
 import unittest
 from unittest.mock import patch, MagicMock
-import logging
 import re
 import os
 import xml.etree.ElementTree as ET
 from webapp.app import app, build_sitemap_tree
 from webapp.sitemaps import knowledge_sitemap, careers_sitemap
-
-logging.getLogger("talisker.context").disabled = True
 
 
 class TestSitemapTree(unittest.TestCase):

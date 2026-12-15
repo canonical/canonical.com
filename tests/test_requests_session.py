@@ -7,10 +7,9 @@ from webapp.requests_session import (
 
 
 class TestRequestsSession(unittest.TestCase):
-    @patch("webapp.requests_session.talisker.requests.configure")
     @patch("webapp.requests_session.requests.Session")
-    def test_get_requests_session(self, mock_session_class, mock_configure):
-        """Test basic session creation and configuration"""
+    def test_get_requests_session(self, mock_session_class):
+        """Test basic session creation"""
         mock_session = MagicMock()
         mock_session_class.return_value = mock_session
 
@@ -18,9 +17,6 @@ class TestRequestsSession(unittest.TestCase):
 
         # Verify Session was created
         mock_session_class.assert_called_once()
-
-        # Verify talisker configuration was applied
-        mock_configure.assert_called_once_with(mock_session)
 
         # Verify the session is returned
         self.assertEqual(result, mock_session)

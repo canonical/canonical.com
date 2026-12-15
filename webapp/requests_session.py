@@ -1,12 +1,9 @@
 import requests
 from requests.adapters import HTTPAdapter, Retry
-import talisker.requests
 
 
 def get_requests_session():
-    session = requests.Session()
-    talisker.requests.configure(session)
-    return session
+    return requests.Session()
 
 
 def get_requests_session_with_retries():

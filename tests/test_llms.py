@@ -1,4 +1,3 @@
-import logging
 import os
 import tempfile
 import unittest
@@ -8,8 +7,6 @@ import flask
 from webapp import llms
 from webapp.app import app
 from webapp.llms import build_llms_txt
-
-logging.getLogger("talisker.context").disabled = True
 
 
 class TestLlmsTxt(unittest.TestCase):
