@@ -1,0 +1,16 @@
+{% extends 'islands-example/_layout.html' %}
+
+{# A demo page, mostly Vanilla with a few pragma components: static/js/islands/islands/DemoPage.svelte. #}
+
+{% block title %}Data support request | Svelte islands example{% endblock %}
+
+{% block meta_description %}
+  A demo page built from Vanilla's macros and classes, with pragma's breadcrumbs, announcement, badge and modal.
+{% endblock %}
+
+{% block content %}
+  {{ island("demo-page") }}
+  {% if island_loader() %}
+    <script type="module" src="{{ island_loader() }}" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endblock content %}

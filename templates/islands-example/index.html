@@ -57,6 +57,37 @@
     </div>
   </section>
 
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Whole pages · Vanilla only</p>
+      </div>
+      <div class="col">
+        <p>
+          Three of the site's pages rebuilt as islands, from compiled Vanilla macros and Svelte markup in Vanilla's classes. Each matches the real page pixel for pixel.
+        </p>
+        <ul class="p-list">
+          <li class="p-list__item"><a href="/islands-example/data/kafka">Kafka</a> (<a href="/data/kafka">real page</a>): seven macros. Nothing on it is interactive, so it ships no JavaScript.</li>
+          <li class="p-list__item"><a href="/islands-example/data">Data</a> (<a href="/data">real page</a>): three macros, the rest markup. Svelte drives the tabs.</li>
+          <li class="p-list__item"><a href="/islands-example/solutions">Solutions</a> (<a href="/solutions">real page</a>): markup only. Svelte drives the side navigation's scroll spy and, on small screens, the accordion.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Demo page · Vanilla with some pragma</p>
+      </div>
+      <div class="col">
+        <p>
+          <a href="/islands-example/demo">Data support request</a> is built from Vanilla's macros and classes, with four pragma components: the breadcrumbs, a notice, a badge that counts the form's Vanilla checkboxes, and a dialog that reviews the choices.
+        </p>
+      </div>
+    </div>
+  </section>
+
   {{ vf_basic_section(
   label_text="Product Overview",
   title={"text": "Ubuntu Server"},
@@ -178,6 +209,21 @@
   ],
   attrs= {"id": "mixed-content-section"}
 ) }}
+
+  <section class="p-section">
+    <div class="row--25-75">
+      <div class="col">
+        <p class="p-text--small-caps">Hydrated island · Vanilla macros and pragma</p>
+      </div>
+      <div class="col">
+        <p>
+          The hero and the section below are the Vanilla macros <code>vf_hero</code> and <code>vf_basic_section</code>, compiled to Svelte components at build time. The section takes the same arguments as the Jinja call above. The badge and the reset dialog inside the hero are pragma components.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {{ island("vanilla-showcase") }}
 
   {# The loader's file name carries a content hash; island_loader() reads it from the build manifest. #}
   {% if island_loader() %}

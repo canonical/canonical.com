@@ -15,6 +15,17 @@ MANIFEST = {
             "props": {"items": ['Juju & "charms"', "</script>"]},
         },
         "summary": {"hydrate": False, "html": "<p>Static</p>"},
+        "vanilla": {
+            "hydrate": True,
+            "territory": "vanilla",
+            "html": '<section class="p-section"></section>',
+            "props": {},
+        },
+        "vanilla-static": {
+            "hydrate": False,
+            "territory": "vanilla",
+            "html": '<section class="p-section"></section>',
+        },
         "directory": {
             "routes": {
                 "": {
@@ -68,6 +79,18 @@ class TestIslands(unittest.TestCase):
     def test_static_island_has_no_hydration_attributes(self):
         out = str(self.islands.render("summary"))
         self.assertEqual(out, '<div class="ds"><p>Static</p></div>')
+
+    def test_vanilla_island_root_is_outside_pragma_territory(self):
+        out = str(self.islands.render("vanilla"))
+        self.assertTrue(out.startswith('<div data-island="vanilla"'))
+        self.assertNotIn('class="ds"', out)
+        self.assertIn('<section class="p-section"></section>', out)
+
+    def test_static_vanilla_island_is_a_plain_div(self):
+        out = str(self.islands.render("vanilla-static"))
+        self.assertEqual(
+            out, '<div><section class="p-section"></section></div>'
+        )
 
     def test_unknown_island_renders_an_empty_root(self):
         with self.assertLogs("webapp.islands", level="WARNING"):

@@ -16,6 +16,8 @@ RUN --mount=type=cache,target=/usr/local/share/.cache/yarn yarn install --produc
 # Build stage: Run "yarn run build-js"
 # ===
 FROM yarn-dependencies AS build-js
+# build-islands compiles Vanilla's Jinja macros with Jinja's own parser
+RUN apt-get update && apt-get install --no-install-recommends --yes python3-jinja2
 ADD . .
 RUN yarn run build-js
 

@@ -68,6 +68,16 @@ await build({
     rolldownOptions: {
       input: { client: path.join(here, "client.ts") },
       checks: { bundlerTimings: false },
+      // The vanilla barrels only re-export. Marked side-effect free, an
+      // island's `import { VfHero } from "../vanilla"` reaches VfHero's own
+      // module, so each island's chunk takes the components it uses.
+      // Otherwise everything the barrel exports is reachable from every
+      // island that imports it, and lands in one chunk they all download.
+      treeshake: {
+        moduleSideEffects: [
+          { test: /\/vanilla\/(generated\/)?index\.ts$/, sideEffects: false },
+        ],
+      },
       output: {
         // The loader's name carries a content hash, and templates get it from
         // the manifest (island_loader()), not from versioned_static(). Island
@@ -122,12 +132,22 @@ const manifest = {
   loader: publicBase + viteManifest["client.ts"].file,
   islands: {},
 };
+// Which design system owns an island's root: see islands.config.mjs.
+const TERRITORIES = ["pragma", "vanilla"];
+
 // Round-trip props through JSON so the build renders with exactly what the
 // browser will parse from data-props (no undefined values, Dates as strings).
-function renderEntry(name, hydrate, rawProps) {
+function renderEntry(name, { hydrate, territory = "pragma", props: rawProps }) {
+  if (!TERRITORIES.includes(territory)) {
+    throw new Error(
+      `Island "${name}": territory must be ${TERRITORIES.join(" or ")}, ` +
+        `not ${JSON.stringify(territory)}`
+    );
+  }
   const props = JSON.parse(JSON.stringify(rawProps));
   return {
     hydrate,
+    territory,
     html: renderIsland(name, props),
     ...(hydrate ? { props } : {}),
   };
@@ -141,12 +161,16 @@ for (const [name, island] of Object.entries(defineIslands(repoRoot))) {
       routes[route] = {
         title: page.title,
         description: page.description,
-        ...renderEntry(name, page.hydrate ?? island.hydrate, page.props),
+        ...renderEntry(name, {
+          hydrate: page.hydrate ?? island.hydrate,
+          territory: page.territory ?? island.territory,
+          props: page.props,
+        }),
       };
     }
     manifest.islands[name] = { routes };
   } else {
-    manifest.islands[name] = renderEntry(name, island.hydrate, island.props);
+    manifest.islands[name] = renderEntry(name, island);
   }
 }
 
