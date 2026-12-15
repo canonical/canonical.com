@@ -1,7 +1,17 @@
 import unittest
 from urllib.parse import urlparse
 
+import flask
+
 from webapp.app import app
+
+
+def legacy_hook():
+    return next(
+        function
+        for function in app.after_request_funcs[None]
+        if getattr(function, "__name__", "") == "legacy_missing_pages"
+    )
 
 
 def location_path(response):
@@ -32,6 +42,34 @@ class TestMissingDocsToHub(unittest.TestCase):
         for hub in ("/juju/docs", "/microk8s/docs"):
             with self.subTest(hub=hub):
                 self.assertEqual(self.client.get(hub).status_code, 200)
+
+    def test_missing_files_are_not_redirected(self):
+        for path in (
+            "/maas/docs/images/does-not-exist.png",
+            "/juju/docs/files/does-not-exist.pdf",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_only_a_404_is_changed(self):
+        hook = legacy_hook()
+
+        for status in (200, 301, 302, 410, 500):
+            with app.test_request_context("/juju/docs/some-page"):
+                response = hook(flask.make_response("", status))
+
+            self.assertEqual(response.status_code, status)
+
+    def test_charmed_osm_is_gone_only_when_missing(self):
+        hook = legacy_hook()
+
+        with app.test_request_context("/juju/charmed-osm"):
+            self.assertEqual(
+                hook(flask.make_response("", 404)).status_code, 410
+            )
+            self.assertEqual(
+                hook(flask.make_response("", 200)).status_code, 200
+            )
 
     def test_other_missing_pages_still_404(self):
         for path in ("/juju/a-page-that-never-existed", "/no-such-page"):

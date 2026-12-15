@@ -1356,14 +1356,35 @@ def bad_gateway(e):
 # rather than ending in a 404.
 LEGACY_DOCS_HUBS = ("/juju/docs", "/microk8s/docs", "/maas/docs")
 
+# Pages of the retired sites with no equivalent
+LEGACY_GONE = ("/juju/charmed-osm",)
+
 
 @app.after_request
-def missing_docs_to_hub(response):
-    if response.status_code != 404:
+def legacy_missing_pages(response):
+    """
+    Only a 404 is changed, so a page that exists, or comes back later, is
+    never hidden by these rules.
+    """
+    if response.status_code != 404 or flask.request.method not in (
+        "GET",
+        "HEAD",
+    ):
+        return response
+
+    path = flask.request.path
+
+    if path in LEGACY_GONE:
+        gone = flask.make_response(flask.render_template("410.html"), 410)
+        gone.cache_control.max_age = 300
+        return gone
+
+    # A missing file (image, download) must not become an HTML redirect
+    if "." in path.rsplit("/", 1)[-1]:
         return response
 
     for hub in LEGACY_DOCS_HUBS:
-        if flask.request.path.startswith(f"{hub}/"):
+        if path.startswith(f"{hub}/"):
             redirect = flask.redirect(hub, code=301)
             # The page may be published later, so don't cache for long
             redirect.cache_control.max_age = 300
