@@ -1,6 +1,14 @@
 links:
   - name: Homepage
     url: https://canonical.com/
+    # Visual regression capture options (ignored by the a11y and performance
+    # workflows). Masked areas render live content or animations that would
+    # otherwise differ between two captures.
+    visual:
+      mask:
+        - '[data-js="latest-news"]'
+        - "[data-lottie]"
+        - "canvas"
   - name: Solutions page
     url: https://canonical.com/solutions
   - name: Maas page

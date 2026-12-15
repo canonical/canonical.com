@@ -22,7 +22,9 @@
     "test-kh": "python3 -m unittest tests.test_views.TestKnowledgeSections",
     "test-e2e": "playwright test",
     "test-shell": "for f in tests/shell/*.sh; do bash \"$f\" || exit 1; done",
-    "percy-snapshot": "percy snapshot snapshots.js"
+    "test-visual-integration": "node tests/visual/run-integration.js",
+    "percy-snapshot": "percy snapshot snapshots.js",
+    "visual": "node scripts/visual/run.js"
   },
   "dependencies": {
     "@canonical/cookie-policy": "3.10.0",
@@ -62,6 +64,11 @@
   "devDependencies": {
     "@percy/cli": "1.31.5",
     "@playwright/test": "^1.47.1",
+    "diff": "^9.0.0",
+    "js-yaml": "^4.3.2",
+    "pixelmatch": "5.3.0",
+    "playwright-core": "1.55.0",
+    "pngjs": "^7.0.0",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^14.0.0",
     "@types/jest": "^29.4.0",

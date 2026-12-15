@@ -1,0 +1,27 @@
+/* Injected into every capture (screenshot stylePath). Keep this tiny and
+ * deterministic: it must render the same for the base and the PR.
+ * See .github/VISUAL-REGRESSION.md. */
+
+/* Scrollbars add a few pixels that vary between renders. */
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Smooth scrolling would make the scroll-through in the capture script
+ * non-deterministic. */
+html {
+  scroll-behavior: auto !important;
+}
+
+/* CSS animations are already disabled by the screenshot options; pause them
+ * as well so mid-flight states cannot differ between the two sides. */
+*,
+*::before,
+*::after {
+  animation-delay: 0s !important;
+  animation-duration: 0s !important;
+  transition-delay: 0s !important;
+  transition-duration: 0s !important;
+}

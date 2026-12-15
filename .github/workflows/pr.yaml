@@ -201,6 +201,26 @@ jobs:
       - name: Lint scss
         run: yarn test-js
 
+  test-visual-integration:
+    # Pinned: this drives the runner's preinstalled Google Chrome through
+    # playwright-core; ubuntu-latest is not supported by Playwright 1.55
+    # (see playwright.yaml). Fixture sites only, no external network.
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run the visual regression integration test
+        run: yarn test-visual-integration
+
   inclusive-naming-check:
     runs-on: ubuntu-22.04
 
