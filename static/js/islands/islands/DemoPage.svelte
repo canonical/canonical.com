@@ -1,15 +1,3 @@
-<!--
-  A demo page, mostly Vanilla with a few pragma components. Vanilla's macros
-  (compiled to Svelte components) and classes build the page: the hero, the
-  logo strip, the basic section, the form and the closing CTA. Pragma adds
-  the breadcrumbs, the notice, the counter on the form and the review
-  dialog. Each pragma component carries `.ds` on its own root, so pragma
-  styles it inside Vanilla's layout (the island's territory is "vanilla").
-
-  The form's state lives in Svelte: the pragma badge counts the Vanilla
-  checkboxes, and the pragma dialog summarises the choices. Nothing is sent;
-  the dialog links on to /contact-us.
--->
 <script lang="ts">
   import {
     Announcement,
@@ -206,7 +194,6 @@
                 <p>Runs on: {environment}</p>
               </Modal.Content>
               <Modal.Footer>
-                <!-- Inside the dialog's `.ds`, so pragma-styled, not .p-button. -->
                 <PragmaButton {...closeProps}>Edit request</PragmaButton>
                 <PragmaButton primary href="/contact-us">Continue to contact form</PragmaButton>
               </Modal.Footer>

@@ -1,9 +1,3 @@
-<!--
-  A button in pragma's tokens, for use inside pragma components such as
-  Modal: their `.ds` root stops Vanilla's .p-button. It stands in until
-  @canonical/svelte-ds-global has a button, and follows PragmaShowcase's
-  styles. With `href`, it renders a link.
--->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";

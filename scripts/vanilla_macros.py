@@ -1,22 +1,3 @@
-"""
-Compile Vanilla Framework's Jinja macros into JavaScript for Svelte islands.
-
-Vanilla ships its patterns as Jinja macros, in
-node_modules/vanilla-framework/templates/_macros. This script parses every
-macro file with Jinja2's own parser, so the syntax and whitespace control are
-exactly what Flask renders, and turns each one into an ES module whose
-functions return the same HTML string as the macro. It then writes a Svelte
-component for each public vf_* macro (VfHero.svelte for vf_hero) that renders
-that HTML and puts the component's snippets where the macro calls caller().
-
-`yarn build-islands` runs it first, so the next build picks up a Vanilla
-upgrade with no hand-written changes. tests/test_vanilla_macros.py renders
-every self-contained vf_* call in templates/ with Jinja and with the compiled
-JavaScript and checks that the HTML is identical.
-
-Usage: python3 scripts/vanilla_macros.py [--out DIR]
-"""
-
 import argparse
 import json
 import os
@@ -907,7 +888,9 @@ def build(out_dir=DEFAULT_OUT, quiet=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        description="Compile Vanilla's Jinja macros for Svelte islands."
+    )
     parser.add_argument("--out", default=DEFAULT_OUT, type=Path)
     args = parser.parse_args()
     try:

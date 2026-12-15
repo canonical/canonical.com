@@ -1,14 +1,3 @@
-<!--
-  /data (templates/data/index.html and data/tabs/*.html) rebuilt as one
-  island. Three Vanilla macros (compiled to Svelte components) with the
-  arguments the Jinja page passes them, the rest Vanilla's markup written in
-  Svelte. The packaging formats are Vanilla's tabs, which the real page
-  drives with tabbed-content.js; here Tabs does it, so the island is
-  hydrated.
-
-  The "Get in touch" links open a Marketo form on the real page; here they go
-  to /contact-us.
--->
 <svelte:options runes />
 
 <script lang="ts">
