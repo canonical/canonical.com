@@ -90,6 +90,14 @@ function setScrollSection(wrapper) {
     currentIndex = val;
   };
 
+  // Make non-active sections unfocusable from the start. showSection()
+  // only applies inert after the first navigation, and returns early on
+  // the initial showSection(0, 0) call, so without this the sections
+  // that load aria-hidden stay keyboard-focusable.
+  sections.forEach((section) => {
+    section.inert = !section.classList.contains("active");
+  });
+
   let scrollEnabled = false;
 
   // Tab click navigation
