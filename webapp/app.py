@@ -1351,6 +1351,59 @@ def bad_gateway(e):
     return flask.render_template("502.html", message=message), 502
 
 
+# The docs of the retired juju.is, microk8s.io and maas.io sites moved here
+# under new slugs. A slug that no longer exists goes to the docs hub
+# rather than ending in a 404.
+LEGACY_DOCS_HUBS = ("/juju/docs", "/microk8s/docs", "/maas/docs")
+
+# Pages of the retired sites with no equivalent
+LEGACY_GONE = ("/juju/charmed-osm",)
+
+# A missing file with one of these extensions is a real 404. Other dotted
+# segments (a "how-to-upgrade-2.9" slug, an old ".html" page) are pages.
+LEGACY_FILE_EXTENSIONS = frozenset(
+    "avif bmp css csv doc docx gif gz ico jpeg jpg js json map md mp3 mp4 "
+    "ods odt pdf png rss svg tar tgz txt webm webp woff woff2 xls xlsx xml "
+    "yaml yml zip".split()
+)
+
+
+@app.after_request
+def legacy_missing_pages(response):
+    """
+    Only a 404 is changed, so a page that exists, or comes back later, is
+    never hidden by these rules.
+    """
+    if response.status_code != 404 or flask.request.method not in (
+        "GET",
+        "HEAD",
+    ):
+        return response
+
+    path = flask.request.path
+
+    if path in LEGACY_GONE:
+        gone = flask.make_response(flask.render_template("410.html"), 410)
+        gone.cache_control.public = True
+        gone.cache_control.max_age = 300
+        return gone
+
+    # A missing file (image, download) must not become an HTML redirect
+    extension = path.rsplit("/", 1)[-1].rpartition(".")[2].lower()
+    if extension in LEGACY_FILE_EXTENSIONS:
+        return response
+
+    for hub in LEGACY_DOCS_HUBS:
+        if path.startswith(f"{hub}/"):
+            redirect = flask.redirect(hub, code=301)
+            # The page may be published later, so don't cache for long
+            redirect.cache_control.public = True
+            redirect.cache_control.max_age = 300
+            return redirect
+
+    return response
+
+
 @app.errorhandler(401)
 def unauthorized_error(error):
     return (
