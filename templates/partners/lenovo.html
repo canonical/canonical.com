@@ -1,0 +1,515 @@
+{% extends "base_index.html" %}
+
+{% from "_macros/vf_hero.jinja" import vf_hero %}
+{% from "_macros/vf_basic-section.jinja" import vf_basic_section %}
+{% from "_macros/vf_quote-wrapper.jinja" import vf_quote_wrapper %}
+{% from "_macros/vf_tiered-list.jinja" import vf_tiered_list %}
+{% from "_macros/vf_text-spotlight.jinja" import vf_text_spotlight %}
+{% from "_macros/vf_resources.jinja" import vf_resources %}
+{% from "_macros/vf_cta-section.jinja" import vf_cta_section %}
+{% from "_macros/vf_blog.jinja" import vf_blog %}
+
+{% block title %}Lenovo and Canonical: joint solutions{% endblock %}
+
+{% block meta_description %}
+  Scale your enterprise workloads with Lenovo and Canonical. Explore Ubuntu-powered solutions for AI, edge computing, and hybrid cloud environments.
+{% endblock %}
+
+{% block meta_keywords %}Ubuntu on Lenovo{% endblock %}
+
+{% block meta_image %}
+  https://assets.ubuntu.com/v1/93d12a7e-canonical_lenovo_logos.png
+{% endblock meta_image %}
+
+{% block meta_copydoc %}
+  https://docs.google.com/document/d/1oZT3XnNteE2uJhOHojz5y8WMITxhwecujYwnrjUDrDI/edit
+{% endblock meta_copydoc %}
+
+{% block body_class %}
+  is-paper
+{% endblock body_class %}
+
+{% block content %}
+  {% call(slot) vf_hero(
+    title_text='Lenovo and Canonical',
+    subtitle_text='',
+    layout='50/50',
+    blocks=[
+      {
+        "type": "description",
+        "padding": "shallow",
+        "item": {
+          "type": "text",
+          "content": "Deliver performance, security, and scalability across your infrastructure estate with Ubuntu-certified Lenovo hardware and Canonical’s trusted open source stack. From developer workstations to AI and data center cloud environments, our optimized joint solutions offer a unified foundation."
+        }
+      },
+      {
+        "type": "cta-block",
+        "padding": "shallow",
+        "item": {
+          "primary": {
+            "content_html": "Get in touch",
+            "attrs": {
+              "href": "#"
+            }
+          },
+        }
+      },
+      {
+        "type": "image",
+        "item": {
+          "aspect_ratio": "3-2",
+          "is_highlighted": false,
+          "is_cover": true,
+          "attrs": image(
+          url="https://assets.ubuntu.com/v1/695b06f4-image2.png",
+          alt="",
+          width="600",
+          height="400",
+          hi_def=true,
+          loading="auto",
+          output_mode="attrs"
+          )
+        }
+      },
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {{ vf_basic_section(title={"text": "Why choose our joint solutions?"},
+    is_split_on_medium=true,
+    items=[
+      {
+        "type": "description",
+        "item": {
+          "type": "html",
+          "content": "
+          <p>
+            For over 15 years, Lenovo and Canonical have collaborated to deliver Ubuntu-powered solutions on cutting-edge Lenovo hardware. With Lenovo’s high-performance infrastructure and hardware portfolio and Canonical’s trusted, stable, open source stack, enterprises can be confident deploying mission-critical workloads at scale.
+          </p>
+          <p>
+            Together, we offer resilient, supported platforms across cloud, core, and edge – enabling faster innovation and a cost-effective ecosystem. Our comprehensive suite of validated solutions include:
+          </p>
+          "
+        }
+      },
+      {
+        "type": "list",
+        "item": {
+          "list_items": [
+            {
+              "list_item_type": "bullet",
+              "content": "Linux-certified workstations: Powerful environments for AI development"
+            },
+            {
+              "list_item_type": "bullet",
+              "content": "Hybrid clouds: Streamlined operations across both private and public clouds"
+            },
+            {
+              "list_item_type": "bullet",
+              "content": "Kubernetes and AI/ML: Automated orchestration and machine learning platforms"
+            },
+            {
+              "list_item_type": "bullet",
+              "content": "Edge computing: Flexible infrastructure optimized for distributed environments"
+            }
+          ]
+        }
+      },
+    ],
+    attrs= {"id": "mixed-content-section"}) }}
+
+  {% call(slot) vf_quote_wrapper(
+    title_text="Simplifying enterprise infrastructure",
+    quote_size="medium",
+    quote_text="Lenovo and Canonical share a vision for simplifying enterprise IT. By combining Lenovo’s high-performance systems with Canonical’s leading open source platform, we enable organizations to deploy modern workloads across cloud, edge, and data center environments with greater efficiency and scale.",
+    citation_source_name_text="Mauro Lotti",
+    citation_source_title_text="Director, Strategic Software Alliances and Ecosystem,",
+    citation_source_organisation_text="Lenovo"
+  ) -%}
+
+    {%- if slot == 'signpost_image' -%}
+      {{ image(url="https://assets.ubuntu.com/v1/fac42eaa-logo_slot.png",
+        alt="Lenovo logo",
+        width="284",
+        height="61") | safe }}
+    {%- endif -%}
+
+  {% endcall -%}
+
+  {%- call(slot) vf_tiered_list(is_description_full_width_on_desktop=false, is_list_full_width_on_tablet=true, media_placement="before_description") -%}
+    {%- if slot == 'title' -%}
+      <h2>Workstation solutions</h2>
+    {%- endif -%}
+
+    {%- if slot == 'description' -%}
+      <p>
+        Lenovo's Ubuntu-certified workstations provide the predictable performance and reliability needed for complex software development, data science, and web development tasks. Ubuntu comes with tested NVIDIA® drivers, enabling scalable ML projects across a variety of hardware.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_1' -%}
+      <h3 class="p-heading--5">ThinkStation and ThinkPad P Series</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_1' -%}
+      <p>
+        Lenovo’s high-performance mobile and desktop workstations are designed for power users and are available preloaded with Ubuntu for instant readiness.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://lenovo.com/content/dam/lenovo/pcsd/global/en/products/workstations/product-collateral/portfolio/Workstation_Product_Brochure_Final.pdf">Learn more about Lenovo Workstations &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_2' -%}
+      <h3 class="p-heading--5">Certified hardware</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_2' -%}
+      <p>
+        Systems are certified by both Ubuntu and NVIDIA, ensuring a stable environment for demanding computational tasks.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://ubuntu.com/certified/vendors/Lenovo">View all Ubuntu certified Lenovo hardware &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_3' -%}
+      <h3 class="p-heading--5">Developer’s choice</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_3' -%}
+      <p>
+        Ubuntu provides a common platform for development, test, and production environments. Our active global community is constantly creating guides and tutorials, helping to improve the Ubuntu experience. Ubuntu is the OS of choice for data science and machine learning, supporting popular frameworks and serving as the target platform for the NVIDIA data science stack.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://ubuntu.com/desktop/developers">Learn more about Ubuntu Desktop for developers &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'cta' -%}
+      <a href="https://techtoday.lenovo.com/sites/default/files/2025-11/workstation-gen-ai-linux-developer-solution-brief-ww-en.pdf">Explore AI development with Lenovo Workstations and Ubuntu &rsaquo;</a>
+    {%- endif -%}
+  {%- endcall -%}
+
+  {%- call(slot) vf_tiered_list(is_description_full_width_on_desktop=false, is_list_full_width_on_tablet=true, media_placement="before_description") -%}
+    {%- if slot == 'title' -%}
+      <h2>Servers and cloud infrastructure</h2>
+    {%- endif -%}
+
+    {%- if slot == 'description' -%}
+      <p>
+        Build a secure, scalable cloud with Lenovo’s end-to-end, certified server solutions and Canonical’s open source platforms. Get architectural freedom and improve your control over your data while reducing total cost of ownership (TCO) and proprietary vendor lock-in.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_1' -%}
+      <h3 class="p-heading--5">Lenovo ThinkSystem, ThinkEdge, and ThinkAgile</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_1' -%}
+      <p>
+        Build on Lenovo’s optimized server lines, which support the latest hardware innovations. Gain mission-critical reliability across hybrid and private cloud environments with a foundation engineered for efficiency and scale.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://ubuntu.com/certified/vendors/Lenovo">Discover certified hardware &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_2' -%}
+      <h3 class="p-heading--5">Canonical MicroCloud: Lightweight cloud at scale</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_2' -%}
+      <p>
+        Canonical and Lenovo provide a <a href="https://canonical.com/microcloud">MicroCloud</a> solution, simplifying private cloud deployment across the ThinkSystem portfolio. MicroCloud delivers high-performance virtualization and storage for edge, on-premises, and hybrid use cases. Deploy in minutes, reduce costs.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://dcsc.lenovo.com/#/reference-solution/categories/67b85ace8e7de9c5f4587ef7f9a4a5a4/solutions">Explore the available options in the Lenovo Data Center Solution Configurator &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_3' -%}
+      <h3 class="p-heading--5">Infrastructure orchestration</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_3' -%}
+      <p>
+        Orchestrate mission-critical workloads across public and private resources using automated <a href="https://ubuntu.com/kubernetes">Kubernetes</a> and <a href="https://canonical.com/ceph">software-defined storage</a> for operational efficiency.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'cta' -%}
+      <a href="https://canonical.com/solutions/infrastructure">Discover Canonical infrastructure &rsaquo;</a>
+    {%- endif -%}
+  {%- endcall -%}
+
+  {%- call(slot) vf_tiered_list(is_description_full_width_on_desktop=false, is_list_full_width_on_tablet=true, media_placement="before_description") -%}
+    {%- if slot == 'title' -%}
+      <h2>Enterprise AI and edge</h2>
+    {%- endif -%}
+
+    {%- if slot == 'description' -%}
+      <p>
+        Beyond core infrastructure, Lenovo and Canonical offer validated reference architectures to speed up the deployment of GenAI and edge workloads.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_1' -%}
+      <h3 class="p-heading--5">Validated RAG architectures</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_1' -%}
+      <p>
+        Benefit from a fully open source Retrieval-Augmented Generation (RAG) stack for maximum flexibility – featuring Charmed <a href="https://canonical.com/data/opensearch">OpenSearch</a> and KServe – or an NVIDIA-accelerated stack for production-grade robustness, leveraging Canonical's Kubernetes and data services.
+      </p>
+
+      <div class="p-cta-block">
+        <a href="https://canonical.com/data">Discover Canonical’s data solutions &rsaquo;</a>
+      </div>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_2' -%}
+      <h3 class="p-heading--5">Real-time inferencing</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_2' -%}
+      <p>
+        Combine Canonical’s Kubernetes stack with Lenovo’s <a href="https://www.lenovo.com/us/en/c/servers-storage/servers/inferencing">specialized inference servers</a> to deploy AI models faster and more securely.
+      </p>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_title_3' -%}
+      <h3 class="p-heading--5">AI at the edge</h3>
+    {%- endif -%}
+
+    {%- if slot == 'list_item_description_3' -%}
+      <p>
+        Use <a href="https://ubuntu.com/kubernetes">MicroK8s</a> and <a href="https://canonical.com/mlops/kubeflow">Charmed Kubeflow</a> on Lenovo ThinkEdge servers to manage complex AI models in space-constrained or remote environments.
+      </p>
+    {%- endif -%}
+  {%- endcall -%}
+
+  {{ vf_basic_section(title={"text": "Ubuntu Pro"},
+    is_split_on_medium=true,
+    items=[
+      {
+        "type": "description",
+        "item": {
+          "type": "html",
+          "content": "<p><a href='https://ubuntu.com/pro'>Ubuntu Pro</a> unlocks the full potential of open source for the enterprise. It removes the operational burden of long-term security patching, providing up to 15 years of comprehensive coverage across the entire stack – from the OS and infrastructure to the application layer – whether it's on desktops, servers, or smart devices. </p>
+          <p>Access a trusted repository of open source toolchains and frameworks. Get hardening configurations and compliance profiles for FIPS, DISA-STIG, and other stringent security standards, making the pathway to compliance easier. Use tools for managing patches and devices at scale.</p>
+
+          <p><a href='https://canonical.com/open-source-adoption'>Learn more about how we support enterprise open source adoption</a></p>
+
+          <p>Explore the key differences in coverage between Ubuntu Pro and Ubuntu Pro Infrastructure Only packages in the <a href='https://dcsc.lenovo.com/#/software?id=STG%40Software%40Other%20SW%40Canonical%20Ubuntu'>Lenovo configurator tool</a>.</p>"
+        }
+      },
+      {
+        "type": "image",
+        "padding": "shallow",
+        "item": {
+          "aspect_ratio": "3-2",
+          "attrs": image(
+          url="https://assets.ubuntu.com/v1/7992ee6d-image.png",
+          alt="Diagram of Canonical's open source stack in three tiers - infrastructure, application lifecycle management and self-managed applications - all covered by Ubuntu Pro.",
+          width="600",
+          height="424",
+          output_mode="attrs"
+          )
+        }
+      },
+      {
+        "type": "cta-block",
+        "item": {
+          "link": {
+            "content_html": "Discover Ubuntu Pro &rsaquo;",
+            "attrs": {
+              "href": "https://ubuntu.com/pro"
+            }
+          }
+        }
+      }
+  ]) }}
+
+  {% call(slot) vf_text_spotlight(
+    title_text='Enterprise open source, from desktop to cloud',
+    list_items=[
+      'Over 15 years building platforms together',
+      'Optimized systems for workstations and servers',
+      'Scalable AI solutions, from edge to data center',
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {% call(slot) vf_resources(
+    title={
+      "text": "Resources",
+    },
+    blocks=[
+      {
+        "type": "resources",
+        "render_images": false,
+        "categories": [
+          {
+            "title": "Certified hardware",
+            "items": [
+              {
+                "title": {
+                  "text": "Learn more about Ubuntu hardware certification",
+                  "link_attrs": {
+                    "href": "https://ubuntu.com/certified"
+                  },
+                },
+                "description": {
+                  "text": "Ubuntu-certified hardware undergoes rigorous testing to provide seamless, out-of-the-box performance. This ensures Ubuntu delivers a secure, reliable experience across the Lenovo portfolio, from ThinkPad and ThinkStation to ThinkSystem, ThinkEdge, and ThinkAgile, while accelerating deployments.",
+                  "attrs": {}
+                },
+              },
+            ]
+          },
+          {
+            "title": "Reference designs",
+            "items": [
+              {
+                "title": {
+                  "text": "Lenovo hybrid AI 221 Canonical single-node-RAG validated design",
+                  "link_attrs": {
+                    "href": "https://lenovopress.lenovo.com/lp2439-hybrid-ai-221-canonical-single-node-rag"
+                  }
+                },
+                "description": {
+                  "text": "Discover our production-ready design for deploying a single-node RAG platform on Lenovo Hybrid AI 221 with Ubuntu and Canonical Kubernetes. The automated AI stack enables developers to build, test, and deploy private AI-powered applications, copilots, and personalized experiences.",
+                  "attrs": {}
+                },
+              },
+              {
+                "title": {
+                  "text": "Lenovo hybrid AI 285 platform guide",
+                  "link_attrs": {
+                    "href": "https://lenovopress.lenovo.com/lp2181-lenovo-hybrid-ai-285#ai-software-stack"
+                  }
+                },
+                "description": {
+                  "text": "Explore our validated AI infrastructure solution based on Lenovo Hybrid AI 285, including Ubuntu and Canonical Kubernetes.",
+                  "attrs": {}
+                },
+              },
+              {
+                "title": {
+                  "text": "Canonical Charmed Kubernetes on Lenovo ThinkSystem server for AI development",
+                  "link_attrs": {
+                    "href": "https://lenovopress.lenovo.com/lp1415.pdf"
+                  }
+                },
+                "description": {
+                  "text": "Dive deep into our jointly engineered reference architecture for deploying Canonical Charmed Kubernetes on Lenovo ThinkSystem.",
+                  "attrs": {}
+                },
+              },
+              {
+                "title": {
+                  "text": "AI at the edge with Canonical, Lenovo, and NVIDIA",
+                  "link_attrs": {
+                    "href": "https://lenovopress.lenovo.com/lp1863-run-ai-at-the-edge-microk8s-with-charmed-kubeflow-on-lenovo-thinkedge"
+                  }
+                },
+                "description": {
+                  "text": "Learn more about design, planning, and implementation of infrastructure for machine learning use cases using Canonical's open source ML software on Lenovo ThinkEdge Servers.",
+                  "attrs": {}
+                },
+              },
+            ]
+          },
+          {
+            "title": "Recent news",
+            "items": [
+              {
+                "title": {
+                  "text": "Lenovo revolutionizes real-time enterprise AI with new inferencing servers",
+                  "link_attrs": {
+                    "href": "https://news.lenovo.com/pressroom/press-releases/lenovo-revolutionizes-real-time-enterprise-ai-with-new-inferencing-servers/"
+                  },
+                },
+                "description": {
+                  "text": "Lenovo hybrid AI inferencing with Ubuntu Pro is a cost-effective, streamlined solution that simplifies getting started with agentic AI. Perfect for rapid deployment and experimentation, it combines ease of use with essential security features, while leveraging the scalability of the ThinkSystem SR650i.",
+                  "attrs": {}
+                },
+              },
+              {
+                "title": {
+                  "text": "Lenovo redefines enterprise AI economics with agentic AI and inferencing innovations",
+                  "link_attrs": {
+                    "href": "https://news.lenovo.com/pressroom/press-releases/lenovo-redefines-enterprise-ai-economics-with-agentic-ai-and-inferencing-innovations/"
+                  },
+                },
+                "description": {
+                  "text": "Read more about the new Lenovo hybrid AI platform available with Ubuntu and Canonical Kubernetes architecture. It is designed for speed, cost efficiency, and data sovereignty, providing a streamlined path from AI development to enterprise-scale deployment.",
+                  "attrs": {}
+                },
+              },
+            ]
+          },
+        ]
+      }
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {% call(slot) vf_cta_section(
+    title_text='Discover more about Canonical’s partnership with Lenovo',
+    variant='block',
+    layout='100',
+    blocks=[
+      {
+        "type": "description",
+        "item": {
+          "type": "text",
+          "content": "Whether you are scaling a global data center or equipping a team of developers, our experts can help. Fill out the form, and our team will get in touch with you shortly."
+        }
+      },
+      {
+        "type": "cta",
+        "item": {
+          "primary": {
+            "content_html": "Get in touch",
+            "attrs": {
+              "href": "#",
+            }
+          },
+        }
+      }
+    ]
+  ) -%}
+  {% endcall -%}
+
+  {{ vf_blog(title={"text": "From our blog"},
+    padding="deep",
+    template_config={
+      "enabled": True,
+      "layout": "4-blocks",
+      "template_container_id": "articles",
+      "template_id": "template",
+    })
+  }}
+
+  <script src="{{ versioned_static('js/modules/latest-news/latest-news.js') }}"
+          nonce="{{ csp_nonce }}"></script>
+  <script nonce="{{ csp_nonce }}">
+    canonicalLatestNews.fetchLatestNews({
+      url: "/blog/latest-news.json",
+      imageClasses: ["p-image-container__image"],
+      limit: "4",
+      tagIds: "1342, 4499, 1327, 1833, 1397, 4579, 3586, 4062, 4786, 4018",
+      articlesContainerSelector: "#articles",
+      articleTemplateSelector: "#template",
+      excerptLength: 180,
+    })
+  </script>
+
+{% endblock content %}
