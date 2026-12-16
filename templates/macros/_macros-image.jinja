@@ -11,7 +11,7 @@
 {%- macro image_wrapper(caption="", right_align="") -%}
   {%- set image_content = caller('image_content') -%}
   {%- set has_image = image_content|trim|length>0 -%}
-  {%- set caption_id = unique_id("image-caption") if caption and has_image else "" -%}
+  {%- set caption_id = unique_id("image-caption") if caption and "<img" in image_content else "" -%}
   {%- if caption_id -%}
     {%- set image_content = image_content|replace("<img", ('<img aria-describedby="' ~ caption_id ~ '"')|safe, 1) -%}
   {%- endif -%}
