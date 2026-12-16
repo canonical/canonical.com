@@ -205,6 +205,45 @@
   }
   
   /**
+   * Remember a panel's original tabindex (once, before any switching) so it
+   * can be restored when the panel becomes active again.
+   * @param {HTMLElement} panel
+   */
+  const rememberTabindex = (panel) => {
+    if (panel.dataset.tabindex === undefined) {
+      panel.dataset.tabindex = panel.getAttribute("tabindex") || "";
+    }
+  };
+
+  /**
+   * Show a tab panel to everyone: sighted users, assistive tech and keyboard.
+   * @param {HTMLElement} panel
+   */
+  const showPanel = (panel) => {
+    rememberTabindex(panel);
+    panel.classList.remove("u-hide");
+    panel.removeAttribute("hidden");
+    panel.removeAttribute("aria-hidden");
+    if (panel.dataset.tabindex) {
+      panel.setAttribute("tabindex", panel.dataset.tabindex);
+    } else {
+      panel.removeAttribute("tabindex");
+    }
+  };
+
+  /**
+   * Hide a tab panel from everyone, and keep focus from landing inside it.
+   * @param {HTMLElement} panel
+   */
+  const hidePanel = (panel) => {
+    rememberTabindex(panel);
+    panel.classList.add("u-hide");
+    panel.setAttribute("hidden", "");
+    panel.setAttribute("aria-hidden", "true");
+    panel.setAttribute("tabindex", "-1");
+  };
+
+  /**
       Cycles through an array of tab elements and ensures
       only the target tab and its content are selected
       @param {HTMLElement} tab the tab whose content will be shown
@@ -218,25 +257,10 @@
       tabContent.forEach((content) => {
         if (tabElement === tab) {
           tabElement.setAttribute("aria-selected", true);
-          content.classList.remove("u-hide");
-          content.removeAttribute("hidden");
-          // Restore the panel's original tabindex (if it had one) so it
-          // can receive focus again (e.g. on tab click and shift+tab)
-          if (content.dataset.tabindex) {
-            content.setAttribute("tabindex", content.dataset.tabindex);
-          } else {
-            content.removeAttribute("tabindex");
-          }
+          showPanel(content);
         } else {
           tabElement.setAttribute("aria-selected", false);
-          content.classList.add("u-hide");
-          // Remember the panel's tabindex once, then make the hidden panel
-          // unfocusable so keyboard focus cannot land inside it
-          if (content.dataset.tabindex === undefined) {
-            content.dataset.tabindex = content.getAttribute("tabindex") || "";
-          }
-          content.setAttribute("hidden", "");
-          content.setAttribute("tabindex", "-1");
+          hidePanel(content);
         }
       });
     });
@@ -327,21 +351,10 @@
         const boards = parent.querySelectorAll("[role='tabpanel']");
         boards.forEach((board) => {
           if (board.id === dropdownValue) {
-            board.classList.remove("u-hide");
-            board.removeAttribute("hidden");
-            if (board.dataset.tabindex) {
-              board.setAttribute("tabindex", board.dataset.tabindex);
-            } else {
-              board.removeAttribute("tabindex");
-            }
+            showPanel(board);
             board.focus();
           } else {
-            board.classList.add("u-hide");
-            if (board.dataset.tabindex === undefined) {
-              board.dataset.tabindex = board.getAttribute("tabindex") || "";
-            }
-            board.setAttribute("hidden", "");
-            board.setAttribute("tabindex", "-1");
+            hidePanel(board);
           }
         });
       });
