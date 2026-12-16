@@ -29,15 +29,36 @@ ai:
     - title: MLOps
       path: /mlops
 
-cassandra:
-  title: Cassandra
-  path: /data/cassandra
-
-  parent:
-    - title: All data solutions
-    - path: /data
+data:
+  title: Data
+  path: /data
 
   children:
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
+
+services:
+  title: Data
+  path: /data
+
+  children:
+    - title: Overview
+      path: /data/services
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
+
+cassandra:
+  title: Data
+  path: /data
+  match: /data/cassandra
+
+  children:
+    - title: Services
+      path: /data/services
     - title: Overview
       path: /data/cassandra
     - title: Docs
@@ -57,25 +78,14 @@ careers:
     - title: Early careers
       path: /careers/early-careers
 
-data:
+etcd:
   title: Data
   path: /data
+  match: /data/etcd
 
   children:
-    - title: Portfolio
-      path: /data
     - title: Services
       path: /data/services
-
-etcd:
-  title: etcd
-  path: /data/etcd
-
-  parent:
-    - title: All data solutions
-    - path: /data
-
-  children:
     - title: Overview
       path: /data/etcd
     - title: Docs
@@ -84,12 +94,13 @@ etcd:
 kafka:
   title: Data
   path: /data
+  match: /data/kafka
 
   children:
     - title: Services
       path: /data/services
     - title: Docs
-      path: /data/kafka/docs/4
+      path: /data/kafka/docs
 
 ceph:
   title: Ceph
@@ -142,28 +153,19 @@ mlops:
       path: /mlops/mlflow
     - title: Feast
       path: /mlops/feast
-    - title: MLOps workshop
-      path: /mlops/mlops-workshop
 
 mongodb:
-  title: MongoDB
-  path: /data/mongodb
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/mongodb
 
   children:
-    - title: Overview
-      path: /data/mongodb
-    - title: What is MongoDB
-      path: /data/mongodb/what-is-mongodb
-    - title: Managed
-      path: /data/mongodb/managed
-    - title: Support
-      path: /data/mongodb/support
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
     - title: Docs
-      path: https://canonical-charmed-mongodb.readthedocs-hosted.com/6
+      path: /data/mongodb/docs
 
 microcloud:
   title: MicroCloud
@@ -223,24 +225,15 @@ multipass:
       path: https://documentation.ubuntu.com/multipass
 
 opensearch:
-  title: OpenSearch
-  path: /data/opensearch
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/opensearch
 
   children:
-    - title: Overview
-      path: /data/opensearch
-    - title: What is OpenSearch
-      path: /data/opensearch/what-is-opensearch
-    - title: Managed
-      path: /data/opensearch/managed
-    - title: Support
-      path: /data/opensearch/support
+    - title: Services
+      path: /data/services
     - title: Docs
-      path: https://canonical-charmed-opensearch.readthedocs-hosted.com/2
+      path: /data/opensearch/docs
 
 openstack:
   title: OpenStack
@@ -263,38 +256,30 @@ openstack:
       path: https://canonical-openstack.readthedocs-hosted.com/en/latest/
 
 postgresql:
-  title: PostgreSQL
-  path: /data/postgresql
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/postgresql
 
   children:
     - title: Overview
       path: /data/postgresql
-    - title: What is PostgreSQL
-      path: /data/postgresql/what-is-postgresql
-    - title: Managed
-      path: /data/postgresql/managed
-    - title: Support
-      path: /data/postgresql/support
+    - title: Services
+      path: /data/services
     - title: Docs
-      path: https://canonical-charmed-postgresql.readthedocs-hosted.com/14
+      path: /data/postgresql/docs/latest/
 
 valkey:
-  title: Valkey
-  path: /data/valkey
-
-  parent:
-    - title: All data solutions
-    - path: /data
+  title: Data
+  path: /data
+  match: /data/valkey
 
   children:
-    - title: Overview
-      path: /data/valkey
-    - title: What is Valkey
-      path: /data/valkey/what-is-valkey
+    - title: Portfolio
+      path: /data
+    - title: Services
+      path: /data/services
+    - title: Docs
+      path: /data/valkey/docs/latest/
 
 mysql:
   title: MySQL
@@ -312,7 +297,7 @@ mysql:
     - title: Support
       path: /data/mysql/support
     - title: Docs
-      path: https://canonical-charmed-mysql.readthedocs-hosted.com
+      path: /data/mysql/docs
 
 spark:
   title: Spark
@@ -332,7 +317,7 @@ spark:
     - title: Support
       path: /data/spark/support
     - title: Docs
-      path: https://canonical-charmed-spark.readthedocs-hosted.com/main
+      path: /data/spark/docs
 
 telco:
   title: Telco
@@ -415,6 +400,8 @@ infrastructure:
       path: /solutions/infrastructure/edge-computing
     - title: Virtualization solutions
       path: /solutions/infrastructure/virtualization-solutions
+    - title: Networking
+      path: /solutions/infrastructure/networking
 
 automotive:
   title: Automotive
@@ -432,8 +419,8 @@ maas:
   children:
     - title: Overview
       path: /maas
-    - title: How MAAS works
-      path: /maas/how-maas-works
+    - title: What is MAAS?
+      path: /maas/what-is-maas
     - title: Install
       path: /maas/docs/how-to-get-maas-up-and-running
     - title: Docs
@@ -442,10 +429,6 @@ maas:
       path: /maas/features
     - title: Tutorials
       path: /maas/tutorials
-    - title: Blog
-      path: /maas/blog
-    - title: Forum
-      path: https://discourse.maas.io/
 
 mir:
   title: Mir Display Server

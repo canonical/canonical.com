@@ -1,5 +1,5 @@
 ---
-effective_date: "26 JUNE 2026"
+effective_date: "4 DECEMBER 2026"
 ---
 
 <!--
@@ -131,6 +131,8 @@ As an Ubuntu Pro or Ubuntu Pro (Infra-only) customer, with or without support, y
 3. Access to the support portal and Knowledge Base
 
 ### 7. Subscription limitations
+
+Unless otherwise agreed in a separate order form:
 
 1. Ubuntu Pro subscriptions do not cover virtual machines, containers, workloads or computing capacity running Ubuntu that is provided or made available as a service from the Ubuntu Pro subscriber to a third party.
 2. Ubuntu Pro subscriptions may not be used by service providers, including managed service providers, hosting providers, or similar providers, to extend Ubuntu Pro coverage – whether host-based or per-instance – to workloads provided to their customers, including in cloud or hosted environments.
