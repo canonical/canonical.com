@@ -47,6 +47,12 @@
     document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('[data-aria-hidden-on-js-load]').forEach(function(el) {
         el.setAttribute('aria-hidden', 'true');
+        // scroll-section.js is loaded lazily, so make the hidden sections
+        // unfocusable now rather than waiting for it. It keeps inert in sync
+        // from here on as the user switches sections.
+        if (el.classList.contains('scroll-section__content')) {
+          el.inert = true;
+        }
       });
       document.querySelectorAll('[data-aria-selected-on-js-load]').forEach(function(el) {
         el.setAttribute('aria-selected', 'true');
