@@ -76,6 +76,26 @@ if (table) {
     ascending: initDir !== "desc",
   };
 
+  const sortHeaders = table.querySelectorAll("th[data-column]");
+
+  // Keep aria-sort in sync so screen readers announce which column is
+  // sorted, and whether it is ascending or descending
+  function updateAriaSort() {
+    sortHeaders.forEach((header) => {
+      const column = parseInt(header.getAttribute("data-column"));
+      if (column === currentSort.column) {
+        header.setAttribute(
+          "aria-sort",
+          currentSort.ascending ? "ascending" : "descending"
+        );
+      } else {
+        header.setAttribute("aria-sort", "none");
+      }
+    });
+  }
+
+  updateAriaSort();
+
   sortBtns.forEach((btn) => {
     btn.addEventListener("click", function () {
       const th = this.parentElement;
@@ -89,6 +109,8 @@ if (table) {
         currentSort.column = column;
         currentSort.ascending = true;
       }
+
+      updateAriaSort();
 
       // If there are two table bodies, sort from the "all" tbody
       if (allBody && truncatedBody) {

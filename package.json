@@ -21,7 +21,7 @@
     "test-marketo": "python3 -m unittest tests.test_marketo",
     "test-kh": "python3 -m unittest tests.test_views.TestKnowledgeSections",
     "test-e2e": "playwright test",
-    "test-shell": "for f in tests/shell/*.sh; do bash \"$f\" || exit 1; done",
+    "test-shell": "for f in tests/shell/*.sh; do [ -e \"$f\" ] || continue; bash \"$f\" || exit 1; done",
     "percy-snapshot": "percy snapshot snapshots.js"
   },
   "dependencies": {
