@@ -70,7 +70,12 @@
     nextButton,
     tabContainer
   ) => {
-    const panels = document.querySelectorAll('[role="tabpanel"]');
+    // Only the panels controlled by this container's tabs, so other tab
+    // patterns on the page (e.g. the meganav) keep their own keyboard handling
+    const panelIds = tabs.map((tab) => tab.getAttribute("aria-controls"));
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')].filter(
+      (panel) => panelIds.includes(panel.id)
+    );
     // Handle the "Backwards" navigation from the panel
     panels.forEach((panel) => {
       panel.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
