@@ -106,7 +106,7 @@
                               type="{{ field.type }}"
                               {% if field.type=="email" %}pattern="^[^ ]+@[^ ]+\.[a-z]{2,26}$"{% endif %} />
                     {% elif field.type == "long-text" %}
-                      <label class="u-hide" for="{{ field_id }}">{{ field.label }}</label>
+                      <label class="u-off-screen" for="{{ field_id }}">{{ field.label or fieldset.title }}</label>
                       <textarea {% if fieldset.isRequired %}required{% endif %}
                                 id="{{ field_id }}"
                                 rows="5"
@@ -121,7 +121,6 @@
                                 aria-labelledby="{{ field_id }}"
                                 name="_radio_{{ fieldset_inputName }}"
                                 value="{{ field_value }}"
-                                id="{{ field_id }}"
                                 {% if field.isSelected %}checked{% endif %} />
                         <span class="p-radio__label" >{{ field.label }}</span>
                       </label>

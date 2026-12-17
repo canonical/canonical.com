@@ -1,5 +1,5 @@
 ---
-effective_date: "26 JUNE 2026"
+effective_date: "4 DECEMBER 2026"
 ---
 
 <!--
@@ -132,6 +132,8 @@ As an Ubuntu Pro or Ubuntu Pro (Infra-only) customer, with or without support, y
 
 ### 7. Subscription limitations
 
+Unless otherwise agreed in a separate order form:
+
 1. Ubuntu Pro subscriptions do not cover virtual machines, containers, workloads or computing capacity running Ubuntu that is provided or made available as a service from the Ubuntu Pro subscriber to a third party.
 2. Ubuntu Pro subscriptions may not be used by service providers, including managed service providers, hosting providers, or similar providers, to extend Ubuntu Pro coverage – whether host-based or per-instance – to workloads provided to their customers, including in cloud or hosted environments.
 
@@ -260,7 +262,7 @@ You can add different levels of technical support on top of your Infra-only or f
    5. Ceph storage support requires all [nodes](#def-node) that participate in the Ceph storage cluster to be covered under an active support agreement
    6. Full Ceph storage support
       1. Requirements:
-         1. The [Ceph storage cluster](#def-ceph-cluster) was deployed via a Private Cloud Build, Ceph Cluster Build or was validated through a Cloud Validation engagement. These requirements don’t apply to [MicroCeph](https://canonical-microceph.readthedocs-hosted.com/en/v19.2.0-squid/).
+         1. The [Ceph storage cluster](#def-ceph-cluster) was deployed via a Private Cloud Build, Ceph Cluster Build or was validated through a Cloud Validation engagement. These requirements don’t apply to [MicroCeph](https://canonical-microceph.readthedocs-hosted.com/).
       2. Scope:
          1. Support for the [Charms](#def-charm), Rocks, or Snaps deployed
          2. Support is included for all packages required to run Ceph as deployed
