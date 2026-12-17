@@ -50,6 +50,7 @@ from slugify import slugify
 
 # Local
 from canonicalwebteam.markdown_response import MarkdownResponse
+from webapp.announcement_bar import should_show_announcement_bar
 from webapp.views import (
     json_asset_query,
     build_case_study_index,
@@ -106,7 +107,7 @@ logger = logging.getLogger(__name__)
 # Sitemaps that are already generated and don't need to be updated.
 # Can be seen on /sitemap.xml
 with open("dynamic-sitemaps.yaml") as sitemaps_file:
-    DYNAMIC_SITEMAPS = yaml.load(sitemaps_file.read(), Loader=yaml.FullLoader)
+    DYNAMIC_SITEMAPS = yaml.safe_load(sitemaps_file.read())
 
 # LLM-friendly site index (https://llmstxt.org/): templates/llms.txt (hand
 # written) plus curated extra links from llms.yaml. Built once at startup,
@@ -163,6 +164,67 @@ form_template_path = "shared/forms/form-template.html"
 form_loader = FormGenerator(app, form_template_path)
 form_loader.load_forms()
 
+
+CANONICAL_HOSTS = ("", "canonical.com", "www.canonical.com")
+
+
+def get_modal_form(urls):
+    """
+    Find the first link in urls that opens a contact form modal on another
+    canonical.com page ("<page>#get-in-touch"), so the linking page can
+    render that modal itself. Returns {"path": <load_form path>,
+    "modal_id": <modal element ID>}, or None if no link opens a modal form.
+    """
+    for url in urls:
+        modal_form = _get_link_modal_form(url)
+        if modal_form:
+            return modal_form
+
+    return None
+
+
+def _get_link_modal_form(url):
+    parsed_url = urlparse(url or "")
+    page_path = "/" + parsed_url.path.strip("/")
+    if (
+        parsed_url.netloc not in CANONICAL_HOSTS
+        or parsed_url.fragment != "get-in-touch"
+        or page_path == "/"
+    ):
+        return None
+
+    form_path = _get_page_form_path(page_path)
+    if form_path is None:
+        return None
+
+    form_file = form_loader.form_metadata[form_path]["file_path"]
+    with open(form_file, encoding="utf-8") as form_json:
+        form = json.load(form_json)["form"][form_path]
+
+    modal_id = form.get("modalId")
+    return {"path": form_path, "modal_id": modal_id} if modal_id else None
+
+
+def _get_page_form_path(page_path):
+    form_info = form_loader.form_metadata.get(page_path)
+    if form_info:
+        # Child pages use their parent's form
+        return form_info.get("parent_path", page_path)
+
+    # Some forms aren't keyed by their page's URL, e.g. the form on
+    # /solutions/open-source-security is "/open-source-security", so fall
+    # back to the only form defined next to the page's template
+    page_dir = form_loader.templates_folder / page_path.lstrip("/")
+    form_paths = [
+        path
+        for path, info in form_loader.form_metadata.items()
+        if not info.get("is_child") and info["file_path"].parent == page_dir
+    ]
+    return form_paths[0] if len(form_paths) == 1 else None
+
+
+app.jinja_env.globals["get_modal_form"] = get_modal_form
+
 # Sentry setup
 sentry_dsn = get_flask_env("SENTRY_DSN")
 environment = get_flask_env("FLASK_ENV", "production")
@@ -195,7 +257,9 @@ def sentry_before_send(event, hint):
 
             # Sample blog/WordPress API retry errors
             if "/wp-json/wp/v2" in error_msg:
-                if random.random() > 0.05:  # Drop 95% of blog API retry errors
+                # Drop 95% of blog API retry errors. This is log sampling,
+                # not security, so the standard PRNG is fine.
+                if random.random() > 0.05:  # nosec B311
                     return None
     return event
 
@@ -229,7 +293,9 @@ app.add_url_rule("/Google-Ads.txt", view_func=google_ads_verification)
 def render_openstack_blogs():
     blogs = BlogViews(
         api=BlogAPI(session=get_requests_session()),
-        excluded_tags=[3184, 3265, 3408, 3960, 4491, 3599],
+        category_ids=[4878],
+        # kubeflow-news, not-ubuntu, langkr
+        excluded_tags=[3408, 3960, 4491],
         tag_ids=[1327],
         per_page=4,
         blog_title="OpenStack blogs",
@@ -245,10 +311,10 @@ app.add_url_rule("/openstack/resources", view_func=render_openstack_blogs)
 
 
 with open("navigation.yaml") as nav_file:
-    navigation = yaml.load(nav_file.read(), Loader=yaml.FullLoader)
+    navigation = yaml.safe_load(nav_file.read())
 
 with open("products.yaml") as products_file:
-    products = yaml.load(products_file.read(), Loader=yaml.FullLoader)
+    products = yaml.safe_load(products_file.read())
 
 app.add_url_rule(
     "/search",
@@ -306,14 +372,15 @@ def get_latest_versions():
                     "releases",
                     "latest",
                 ]
-            )
+            ),
+            timeout=15,
         )
         dashboard_json_response = dashboard_response.json()
         result["dashboard"] = dashboard_json_response["tag_name"]
 
         # Get juju versions
         juju_response = requests.get(
-            "https://api.github.com/repos/juju/juju/releases"
+            "https://api.github.com/repos/juju/juju/releases", timeout=15
         )
         juju_json_response = juju_response.json()
         juju_versions = []
@@ -847,19 +914,6 @@ class BlogView(flask.views.View):
         self.blog_views = blog_views
 
 
-class PressCenter(BlogView):
-    def dispatch_request(self):
-        page_param = flask.request.args.get("page", default=1, type=int)
-        category_param = flask.request.args.get(
-            "category", default="", type=str
-        )
-        context = self.blog_views.get_group(
-            "canonical-announcements", page_param, category_param
-        )
-
-        return flask.render_template("press-center/index.html", **context)
-
-
 class BlogSitemapIndex(BlogView):
     def dispatch_request(self):
         with get_requests_session() as session:
@@ -903,8 +957,8 @@ class BlogSitemapPage(BlogView):
 
 blog_views = BlogViews(
     api=BlogAPI(session=get_requests_session()),
-    excluded_tags=[3184, 3265, 3599],
-    per_page=11,
+    category_ids=[4878],
+    per_page=16,
 )
 
 app.add_url_rule(
@@ -915,12 +969,40 @@ app.add_url_rule(
     "/blog/sitemap/<regex('.+'):slug>.xml",
     view_func=BlogSitemapPage.as_view("sitemap_page", blog_views=blog_views),
 )
-app.add_url_rule(
-    "/press-center",
-    view_func=PressCenter.as_view("press_center", blog_views=blog_views),
-)
-app.register_blueprint(build_blueprint(blog_views), url_prefix="/blog")
 
+latest_news_blog_views = BlogViews(
+    api=BlogAPI(session=get_requests_session()),
+    category_ids=[4881],  # announcements
+    per_page=16,
+)
+
+
+# Registered before the blog blueprint so this rule takes precedence over the
+# library's built-in JSON "/blog/latest-news" endpoint.
+@app.route("/blog/latest-news")
+def blog_latest_news():
+    page = flask.request.args.get("page", default=1, type=int)
+    context = latest_news_blog_views.get_index(page=page)
+    return flask.render_template("blog/latest-news.html", **context)
+
+
+# The page above takes over "/blog/latest-news", so the JSON the latest-news
+# JS module consumes is re-exposed here. Mirrors the library's blueprint
+# endpoint (canonicalwebteam/blog/blueprint.py) and stays on blog_views so it
+# keeps serving the site blog, not announcements.
+@app.route("/blog/latest-news.json")
+def blog_latest_news_json():
+    context = blog_views.get_latest_news(
+        tag_ids=flask.request.args.getlist("tag-id"),
+        group_ids=flask.request.args.getlist("group-id"),
+        limit=flask.request.args.get("limit", "3"),
+        all_articles=flask.request.args.get("all-articles", "").lower()
+        == "true",
+    )
+    return flask.jsonify(context)
+
+
+app.register_blueprint(build_blueprint(blog_views), url_prefix="/blog")
 
 # Knowledge hub
 app.add_url_rule("/knowledge", view_func=build_knowledge_index())
@@ -1321,7 +1403,7 @@ maas_blog = build_blueprint(
         api=maas_blog_api,
         blog_title="MAAS Blog",
         tag_ids=[1304],
-        excluded_tags=[3184, 3265, 3408],
+        category_ids=[4878],
     ),
 )
 
@@ -1484,6 +1566,10 @@ def default_cache_control(response):
         and not response.cache_control.no_cache
         and not response.cache_control.private
         and type(response.cache_control.max_age) is not int
+        # The announcement bar's markup varies by the visitor's dismissal
+        # cookie; a shared public cache would serve one visitor's state to
+        # everyone else for the cache lifetime.
+        and not should_show_announcement_bar(flask.request.path)
     ):
         response.cache_control.max_age = 3600
 
@@ -1762,7 +1848,9 @@ def get_pricing_data():
             file_content = f.read()
 
         # Get hash
-        content_hash = hashlib.md5(file_content).hexdigest()[:8]
+        content_hash = hashlib.md5(
+            file_content, usedforsecurity=False
+        ).hexdigest()[:8]
         requested_version = flask.request.args.get("v")
         is_versioned_request = requested_version == content_hash
 

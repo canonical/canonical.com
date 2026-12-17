@@ -2,7 +2,7 @@
 wrapper_template: "legal/_base_legal_markdown.html"
 context:
   title: "Ubuntu Pro - personal, Terms of Service"
-  description: "The terms of Ubuntu Pro - personal subscription which provides users of Ubuntu with Ubuntu Pro with no support on up to five physical Ubuntu systems for the eligible LTS release. And up to 50 machines for official Ubuntu Community members."
+  description: "Ubuntu Pro personal terms: free subscription for up to 5 machines for individual, non-commercial use."
   copydoc: https://docs.google.com/document/d/1b2TSeqGfBsmZMepXGEGkEWyTDo0M5aHmyqaQIzEZfPs/edit
 ---
 
@@ -24,7 +24,7 @@ Canonical may update these Terms of Service from time to time in its discretion.
 
 The Service provides users of Ubuntu with a free subscription to use the Service on up to five physical Ubuntu systems with unlimited number of VMs or containers for the eligible Ubuntu LTS versions as designated by Canonical.
 
-Details about the Service can be found here: /legal/ubuntu-pro-description
+Details about the Service can be found here: [/legal/ubuntu-pro-description](/legal/ubuntu-pro-description)
 
 For recognised Ubuntu Community Members (as designated by Canonical) the Services can be used on up to fifty physical Ubuntu systems with unlimited number of VMs or containers for the eligible Ubuntu LTS versions as designated by Canonical.
 
