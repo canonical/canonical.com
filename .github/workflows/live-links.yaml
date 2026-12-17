@@ -3,6 +3,10 @@ name: Links on canonical.com live
 on:
   schedule:
     - cron: "20 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check-links:
@@ -16,12 +20,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install linkchecker
-        run: sudo pip install LinkChecker
+      - name: Install lychee
+        run: bash scripts/install-lychee.sh
 
-      - name: Run linkchecker with retry for transient failures
-        run: bash scripts/check-links.sh https://canonical.com
+      - name: Restore the link cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lycheecache
+          key: lychee-live-links-${{ github.run_id }}
+          restore-keys: lychee-live-links-
+
+      - name: Check links with retry for transient failures
+        run: python3 scripts/check_links.py .lychee/live-links.json https://canonical.com
+
+      - name: Save the link cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .lycheecache
+          key: lychee-live-links-${{ github.run_id }}
 
       - name: Send message on failure
         if: failure()
-        run: curl -X POST -F "workflow=${GITHUB_WORKFLOW}" -F "repo_name=${GITHUB_REPOSITORY}" -F "action_id=${GITHUB_RUN_ID}" ${{ secrets.BOT_URL }}?room=web-alerts
+        env:
+          BOT_URL: ${{ secrets.BOT_URL }}
+        run: curl -X POST -F "workflow=${GITHUB_WORKFLOW}" -F "repo_name=${GITHUB_REPOSITORY}" -F "action_id=${GITHUB_RUN_ID}" "${BOT_URL}?room=web-alerts"

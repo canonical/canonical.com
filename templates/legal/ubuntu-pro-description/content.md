@@ -262,7 +262,7 @@ You can add different levels of technical support on top of your Infra-only or f
    5. Ceph storage support requires all [nodes](#def-node) that participate in the Ceph storage cluster to be covered under an active support agreement
    6. Full Ceph storage support
       1. Requirements:
-         1. The [Ceph storage cluster](#def-ceph-cluster) was deployed via a Private Cloud Build, Ceph Cluster Build or was validated through a Cloud Validation engagement. These requirements don’t apply to [MicroCeph](https://canonical-microceph.readthedocs-hosted.com/en/v19.2.0-squid/).
+         1. The [Ceph storage cluster](#def-ceph-cluster) was deployed via a Private Cloud Build, Ceph Cluster Build or was validated through a Cloud Validation engagement. These requirements don’t apply to [MicroCeph](https://canonical-microceph.readthedocs-hosted.com/).
       2. Scope:
          1. Support for the [Charms](#def-charm), Rocks, or Snaps deployed
          2. Support is included for all packages required to run Ceph as deployed
