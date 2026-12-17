@@ -27,11 +27,11 @@
         <form class="p-search-box">
           <label class="u-off-screen" for="search">Search</label>
           <input class="p-search-box__input js-find-a-partner__search-input"
-                  name="search"
-                  id="search"
-                  placeholder="Search"
-                  required=""
-                  type="search" />
+                 name="search"
+                 id="search"
+                 placeholder="Search"
+                 required=""
+                 type="search" />
           <button type="reset"
                   class="p-search-box__reset u-no-margin--right"
                   alt="reset">
@@ -53,7 +53,8 @@
              class="p-side-navigation__toggle js-drawer-toggle"
              aria-controls="drawer">Toggle filters</a>
           <button class="p-button u-hide" id="js-clear-filters">Clear filters</button>
-          <div class="p-side-navigation__overlay js-drawer-toggle" aria-controls="drawer"></div>
+          <div class="p-side-navigation__overlay js-drawer-toggle"
+               aria-controls="drawer"></div>
           <nav class="p-side-navigation__drawer"
                aria-label="Side navigation for filters">
             <div class="p-side-navigation__drawer-header">
@@ -184,7 +185,9 @@
                   <div class="row">
                     <div class="col-6 col-medium-4 col-small-3">
                       <p class="p-heading--2">
-                        {% if partner['partner_website'] %}
+                        {% if partner['slug'] == 'lenovo' %}
+                          <a href="/partners/lenovo">{{ partner['name'] }}</a>
+                        {% elif partner['partner_website'] %}
                           <a title="{{ partner['name'] }} website"
                              href="{{ partner['partner_website'] }}">{{ partner['name'] }}</a>
                         {% else %}
@@ -216,7 +219,10 @@
   <script nonce="{{ csp_nonce }}">
     const partnersLength = {{ partners_length | tojson }};
   </script>
-  <script src="{{ versioned_static('js/side-navigation.js') }}" nonce="{{ csp_nonce }}"></script>
-  <script defer src="{{ versioned_static('js/find-a-partner.js') }}" nonce="{{ csp_nonce }}"></script>
+  <script src="{{ versioned_static('js/side-navigation.js') }}"
+          nonce="{{ csp_nonce }}"></script>
+  <script defer
+          src="{{ versioned_static('js/find-a-partner.js') }}"
+          nonce="{{ csp_nonce }}"></script>
 
 {% endblock %}
