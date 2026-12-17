@@ -166,6 +166,45 @@ class TestRoutes(VCRTestCase):
 
         self.assertEqual(self.client.get("/not-found-url").status_code, 404)
 
+    def test_ceph_documentation_routes(self):
+        response = self.client.get("/ceph/docs")
+
+        self.assertEqual(response.status_code, 200)
+        response_text = response.get_data(as_text=True)
+        self.assertIn("Canonical Ceph documentation", response_text)
+        self.assertIn("/ceph/docs/microceph", response_text)
+        self.assertIn("/ceph/docs/charmed-ceph", response_text)
+
+    def test_microceph_documentation_redirects_preserve_paths(self):
+        response = self.client.get("/ceph/docs/microceph/stable/snap/how-to")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.location,
+            "https://canonical.com/ceph/docs/stable/snap/how-to/",
+        )
+
+    def test_legacy_microceph_documentation_redirects_preserve_paths(self):
+        response = self.client.get(
+            "/ceph/docs/stable/snap/tutorial/get-started?view=example"
+        )
+
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(
+            response.location,
+            "/ceph/docs/microceph/stable/snap/tutorial/get-started"
+            "?view=example",
+        )
+
+    def test_legacy_latest_microceph_redirect_preserves_version(self):
+        response = self.client.get("/ceph/docs/latest/snap/how-to")
+
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(
+            response.location,
+            "/ceph/docs/microceph/latest/snap/how-to",
+        )
+
     def test_staging_no_robots_header(self):
         """Test that staging does not return a X-Robots-Tag header"""
         os.environ["FLASK_ENV"] = "staging"
