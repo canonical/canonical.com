@@ -67,3 +67,48 @@ describe("modal click handling", () => {
     expect(document.activeElement).toBe(trigger);
   });
 });
+
+describe("custom field message with more than one form", () => {
+  function renderForm(id, answer) {
+    return `
+      <form id="${id}" data-js-form-custom-fields>
+        <div class="js-formfield">
+          <h5 class="p-heading--5">What do you need?</h5>
+          <input type="text" value="${answer}" />
+        </div>
+        <textarea id="Comments_from_lead__c" name="Comments_from_lead__c"></textarea>
+      </form>
+    `;
+  }
+
+  beforeAll(() => {
+    document.body.innerHTML =
+      renderForm("first", "First answer") +
+      renderForm("second", "Second answer");
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+  });
+
+  function submit(id) {
+    document
+      .getElementById(id)
+      .dispatchEvent(new Event("submit", { cancelable: true }));
+  }
+
+  function comments(id) {
+    return document.querySelector(`#${id} textarea`).value;
+  }
+
+  it("writes the message into the textarea of the submitted form", () => {
+    submit("second");
+
+    expect(comments("second")).toContain("Second answer");
+    expect(comments("first")).toBe("");
+  });
+
+  it("only includes fields from the submitted form", () => {
+    submit("first");
+
+    expect(comments("first")).toContain("First answer");
+    expect(comments("first")).not.toContain("Second answer");
+  });
+});
