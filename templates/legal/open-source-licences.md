@@ -55,7 +55,7 @@ context:
 
   </nav>
 </aside>
-<main class="col-9" id="main-content">
+<div class="col-9">
   <h2 class="u-hide--large" id="selection-title"></h2>
   <table class="p-table--mobile-card" aria-label="Open-source package licences">
     <thead>
@@ -105,7 +105,7 @@ context:
       </div>
     </caption>
   </table>
-</main>
+</div>
 
 <script nonce="{{ csp_nonce }}">
   const elements = {
