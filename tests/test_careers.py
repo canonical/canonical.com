@@ -1,4 +1,3 @@
-import logging
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -8,8 +7,6 @@ from webapp.careers import (
     get_all_departments,
     group_by_department,
 )
-
-logging.getLogger("talisker.context").disabled = True
 
 
 def _make_vacancy(*department_slugs):

@@ -1,7 +1,8 @@
 import copy
 import yaml
 
-from flask import render_template_string, Markup
+from flask import render_template_string
+from markupsafe import Markup
 
 # Read secondary-navigation.yaml
 with open("secondary-navigation.yaml") as navigation_file:

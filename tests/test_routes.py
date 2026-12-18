@@ -1,4 +1,3 @@
-import logging
 import os
 import responses
 import unittest
@@ -6,8 +5,6 @@ from unittest.mock import patch
 
 from vcr_unittest import VCRTestCase
 from webapp.app import app, get_latest_versions
-
-logging.getLogger("talisker.context").disabled = True
 
 
 class TestRoutes(VCRTestCase):

@@ -45,7 +45,7 @@
 - `.github/workflows/sitemap.yaml` - on any `templates/**` push to `main`, POSTs to the live `https://canonical.com/sitemap_tree.xml` endpoint with `SITEMAP_SECRET` to regenerate the git-ignored `templates/sitemap_tree.xml` from the current `templates/` tree.
 - `Dockerfile` - production image build.
 - `run` - older Docker helper script; works, but README + CI favor `dotrun`.
-- `entrypoint` - actual Gunicorn/Talisker server command used by `yarn serve` and container runs.
+- `entrypoint` - actual Gunicorn server command used by `yarn serve` and container runs.
 - `konf/site.yaml` - deployment env vars and staging/production overrides; use this to discover real env names.
 
 ## Local development
