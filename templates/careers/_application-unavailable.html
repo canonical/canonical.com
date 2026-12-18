@@ -1,0 +1,10 @@
+{% extends "/_error-template.html" %}
+
+{% set error_code = "502" %}
+{% set error_message = "Application form unavailable" %}
+
+{% block error_content %}
+  We couldn't load the application form. Your application was not submitted.
+  <br />
+  <a href="{{ url_for('handle_job_details', job_id=job_id) }}">Return to the job page</a>
+{% endblock error_content %}

@@ -1,7 +1,18 @@
 import unittest
-from webapp.app import app, build_job_application_questions, is_remote
+from contextlib import ExitStack
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
-from webapp.app import job_details
+
+import requests
+import responses
+from requests.exceptions import ConnectionError, HTTPError, ReadTimeout
+
+from webapp.app import (
+    app,
+    build_job_application_questions,
+    is_remote,
+    job_details,
+)
 
 
 class TestIsRemote(unittest.TestCase):
@@ -133,6 +144,118 @@ class TestJobApplicationQuestions(unittest.TestCase):
         self.assertIn('<option value="10">Americas</option>', rendered)
         self.assertIn('<option value="20">EMEA</option>', rendered)
         self.assertNotIn('"datePosted"', rendered)
+
+
+class TestJobApplicationSubmission(unittest.TestCase):
+    submit_url = (
+        "https://boards-api.greenhouse.io/v1/boards/Canonical/jobs/1234"
+    )
+
+    def setUp(self):
+        self.client = app.test_client()
+
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.dict(app.config, {"TESTING": True}))
+        stack.enter_context(patch("webapp.greenhouse.GREENHOUSE_DEBUG", False))
+        self.job_post = stack.enter_context(
+            patch(
+                "webapp.app.HarvestV3.get_job_post",
+                side_effect=lambda job_id: {
+                    "id": job_id,
+                    "active": True,
+                    "live": True,
+                    "questions": [],
+                    "skills": [],
+                    "title": "Test role",
+                },
+            )
+        )
+        stack.enter_context(
+            patch(
+                "webapp.app.Greenhouse.get_vacancy",
+                return_value=SimpleNamespace(
+                    content="<p>Test role</p>", location="Paris, France"
+                ),
+            )
+        )
+        self.verify_captcha = stack.enter_context(
+            patch("webapp.app.verify_recaptcha", return_value=True)
+        )
+
+    def submit(self):
+        return self.client.post(
+            "/careers/1234",
+            data={"first_name": "Test", "recaptcha_token": "test-token"},
+            content_type="multipart/form-data",
+        )
+
+    def test_transport_failure_shows_unconfirmed_submission(self):
+        for error, status in ((ReadTimeout, 504), (ConnectionError, 503)):
+            with (
+                self.subTest(error=error.__name__),
+                responses.RequestsMock() as http,
+            ):
+                http.post(self.submit_url, body=error("mock failure"))
+
+                response = self.submit()
+
+                self.assertEqual(response.status_code, status)
+                self.assertTrue(response.cache_control.no_store)
+                self.assertIn(b"Submission not confirmed", response.data)
+                self.assertNotIn(b"mock failure", response.data)
+                self.assertNotIn(b"has been received", response.data)
+                self.assertEqual(len(http.calls), 1)
+
+    def test_lookup_failure_does_not_send_application(self):
+        upstream = requests.Response()
+        upstream.status_code = 500
+        self.job_post.side_effect = HTTPError(response=upstream)
+
+        with (
+            patch.dict(app.config, {"PROPAGATE_EXCEPTIONS": False}),
+            responses.RequestsMock() as http,
+        ):
+            response = self.submit()
+
+            self.assertEqual(response.status_code, 502)
+            self.assertTrue(response.cache_control.no_store)
+            self.assertIn(
+                b"Your application was not submitted.", response.data
+            )
+            self.assertIn(b'href="/careers/1234"', response.data)
+            self.verify_captcha.assert_not_called()
+            self.assertEqual(len(http.calls), 0)
+
+    def test_greenhouse_500_shows_unconfirmed_submission(self):
+        with responses.RequestsMock() as http:
+            http.post(self.submit_url, status=500)
+
+            response = self.submit()
+
+            self.assertEqual(response.status_code, 502)
+            self.assertTrue(response.cache_control.no_store)
+            self.assertIn(b"Submission not confirmed", response.data)
+            self.assertNotIn(b"has been received", response.data)
+            self.assertEqual(len(http.calls), 1)
+
+    def test_success_still_shows_confirmation(self):
+        with responses.RequestsMock() as http:
+            http.post(self.submit_url, status=200)
+
+            response = self.submit()
+
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"has been received", response.data)
+            self.assertEqual(len(http.calls), 1)
+
+    def test_failed_captcha_does_not_submit(self):
+        self.verify_captcha.return_value = False
+        with responses.RequestsMock() as http:
+            response = self.submit()
+
+            self.assertIn(b"Verification failed", response.data)
+            self.assertEqual(len(http.calls), 0)
 
 
 class TestCacheControlHeaders(unittest.TestCase):
