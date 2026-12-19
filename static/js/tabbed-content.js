@@ -70,7 +70,12 @@
     nextButton,
     tabContainer
   ) => {
-    const panels = document.querySelectorAll('[role="tabpanel"]');
+    // Only the panels controlled by this container's tabs, so other tab
+    // patterns on the page (e.g. the meganav) keep their own keyboard handling
+    const panelIds = tabs.map((tab) => tab.getAttribute("aria-controls"));
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')].filter(
+      (panel) => panelIds.includes(panel.id)
+    );
     // Handle the "Backwards" navigation from the panel
     panels.forEach((panel) => {
       panel.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
@@ -217,6 +222,45 @@
   };
 
   /**
+   * Remember a panel's original tabindex (once, before any switching) so it
+   * can be restored when the panel becomes active again.
+   * @param {HTMLElement} panel
+   */
+  const rememberTabindex = (panel) => {
+    if (panel.dataset.tabindex === undefined) {
+      panel.dataset.tabindex = panel.getAttribute("tabindex") || "";
+    }
+  };
+
+  /**
+   * Show a tab panel to everyone: sighted users, assistive tech and keyboard.
+   * @param {HTMLElement} panel
+   */
+  const showPanel = (panel) => {
+    rememberTabindex(panel);
+    panel.classList.remove("u-hide");
+    panel.removeAttribute("hidden");
+    panel.removeAttribute("aria-hidden");
+    if (panel.dataset.tabindex) {
+      panel.setAttribute("tabindex", panel.dataset.tabindex);
+    } else {
+      panel.removeAttribute("tabindex");
+    }
+  };
+
+  /**
+   * Hide a tab panel from everyone, and keep focus from landing inside it.
+   * @param {HTMLElement} panel
+   */
+  const hidePanel = (panel) => {
+    rememberTabindex(panel);
+    panel.classList.add("u-hide");
+    panel.setAttribute("hidden", "");
+    panel.setAttribute("aria-hidden", "true");
+    panel.setAttribute("tabindex", "-1");
+  };
+
+  /**
       Cycles through an array of tab elements and ensures
       only the target tab and its content are selected
       @param {HTMLElement} tab the tab whose content will be shown
@@ -230,10 +274,10 @@
       tabContent.forEach((content) => {
         if (tabElement === tab) {
           tabElement.setAttribute("aria-selected", true);
-          content.classList.remove("u-hide");
+          showPanel(content);
         } else {
           tabElement.setAttribute("aria-selected", false);
-          content.classList.add("u-hide");
+          hidePanel(content);
         }
       });
     });
@@ -324,10 +368,10 @@
         const boards = parent.querySelectorAll("[role='tabpanel']");
         boards.forEach((board) => {
           if (board.id === dropdownValue) {
-            board.classList.remove("u-hide");
+            showPanel(board);
             board.focus();
           } else {
-            board.classList.add("u-hide");
+            hidePanel(board);
           }
         });
       });

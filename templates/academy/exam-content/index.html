@@ -31,15 +31,15 @@
   </section>
   <div class="p-tabs">
     <div class="row">
-      <div class="p-tabs__list u-no-margin--bottom"
+      <div class="p-tabs__list u-no-margin--bottom js-academy-tablist"
            role="tablist"
            aria-label="CUE Syllabus">
         {% for exam in syllabus_data %}
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
-                    aria-controls="{{ exam['exam_name'] }}-tab"
-                    id="{{ exam['exam_name'] }}"
+                    aria-controls="{{ exam['exam_name'] | slug }}-tab"
+                    id="{{ exam['exam_name'] | slug }}"
                     {% if (exam_name and exam_name!=exam["exam_name"]) or (not exam_name and loop.index!=1) %}aria-selected="false"{% else %}aria-selected="true"{% endif %}>
               {{ exam["exam_name"] }}
             </button>
@@ -51,10 +51,10 @@
   <section class="p-strip u-no-padding--top">
     <div class="u-fixed-width">
       {% for exam in syllabus_data %}
-        <div tabindex="0"
+        <div {% if (exam_name and exam_name==exam["exam_name"]) or (not exam_name and loop.index==1) %}tabindex="0"{% endif %}
              role="tabpanel"
-             id="{{ exam['exam_name'] }}-tab"
-             aria-labelledby="{{ exam['exam_name'] }}"
+             id="{{ exam['exam_name'] | slug }}-tab"
+             aria-labelledby="{{ exam['exam_name'] | slug }}"
              {% if (exam_name and exam_name!=exam["exam_name"]) or (not exam_name and loop.index!=1) %}hidden="hidden"{% endif %}>
           <div class="row u-padding-4rem-0">
             <div class="col-6">
@@ -149,9 +149,13 @@
           if (tabElement === tab) {
             tabElement.setAttribute('aria-selected', true);
             tabContent.removeAttribute('hidden');
+            // Let the visible panel receive focus (shift+tab back to the tab)
+            tabContent.setAttribute('tabindex', '0');
           } else {
             tabElement.setAttribute('aria-selected', false);
             tabContent.setAttribute('hidden', true);
+            // Hidden panels must not be focusable
+            tabContent.removeAttribute('tabindex');
           }
         });
       }
@@ -173,7 +177,7 @@
       }
 
       document.addEventListener('DOMContentLoaded', function() {
-        initTabs('[role="tablist"]');
+        initTabs('.js-academy-tablist');
       });
     })();
   </script>

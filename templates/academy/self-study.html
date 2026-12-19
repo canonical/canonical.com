@@ -33,17 +33,17 @@
   <section>
     <div class="row">
       <div class="p-tabs u-padding-bottom-4rem">
-        <div class="p-tabs__list u-no-margin--bottom"
+        <div class="p-tabs__list u-no-margin--bottom js-academy-tablist"
              role="tablist"
              aria-label="CUE Syllabus">
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
                     aria-controls="examTips-tab"
                     id="examTips"
                     aria-selected="true">Exam Tips</button>
           </div>
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
                     aria-controls="cue01Linux-tab"
@@ -51,7 +51,7 @@
                     aria-selected="false"
                     tabindex="-1">Using Linux Terminal resources</button>
           </div>
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
                     aria-controls="cue02Desktop-tab"
@@ -59,7 +59,7 @@
                     aria-selected="false"
                     tabindex="-1">Using Ubuntu Desktop resources</button>
           </div>
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
                     aria-controls="cue03Server-tab"
@@ -67,7 +67,7 @@
                     aria-selected="false"
                     tabindex="-1">Using Ubuntu Server resources</button>
           </div>
-          <div class="p-tabs__item">
+          <div class="p-tabs__item" role="presentation">
             <button class="p-tabs__link"
                     role="tab"
                     aria-controls="cue04DevOps-tab"
@@ -133,7 +133,7 @@
             </li>
           </ul>
         </div>
-        <div tabindex="0"
+        <div
              role="tabpanel"
              id="cue01Linux-tab"
              aria-labelledby="cue01Linux"
@@ -237,7 +237,7 @@
             </li>
           </ul>
         </div>
-        <div tabindex="0"
+        <div
              role="tabpanel"
              id="cue02Desktop-tab"
              aria-labelledby="cue02Desktop"
@@ -359,7 +359,7 @@
             </li>
           </ul>
         </div>
-        <div tabindex="0"
+        <div
              role="tabpanel"
              id="cue03Server-tab"
              aria-labelledby="cue03Server"
@@ -489,7 +489,7 @@
             </li>
           </ul>
         </div>
-        <div tabindex="0"
+        <div
              role="tabpanel"
              id="cue04DevOps-tab"
              aria-labelledby="cue04DevOps"
@@ -677,9 +677,13 @@
           if (tabElement === tab) {
             tabElement.setAttribute('aria-selected', true);
             tabContent.removeAttribute('hidden');
+            // Let the visible panel receive focus (shift+tab back to the tab)
+            tabContent.setAttribute('tabindex', '0');
           } else {
             tabElement.setAttribute('aria-selected', false);
             tabContent.setAttribute('hidden', true);
+            // Hidden panels must not be focusable
+            tabContent.removeAttribute('tabindex');
           }
         });
       }
@@ -700,7 +704,7 @@
         });
       }
 
-      initTabs('[role="tablist"]');
+      initTabs('.js-academy-tablist');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
