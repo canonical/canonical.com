@@ -225,6 +225,19 @@ def _get_page_form_path(page_path):
 
 app.jinja_env.globals["get_modal_form"] = get_modal_form
 
+
+def unique_id(prefix="id"):
+    """
+    Return an ID that is unique within the current request, such as
+    "image-caption-1", for linking elements with aria-describedby.
+    """
+    counters = flask.g.setdefault("unique_id_counters", {})
+    counters[prefix] = counters.get(prefix, 0) + 1
+    return f"{prefix}-{counters[prefix]}"
+
+
+app.jinja_env.globals["unique_id"] = unique_id
+
 # Sentry setup
 sentry_dsn = get_flask_env("SENTRY_DSN")
 environment = get_flask_env("FLASK_ENV", "production")
@@ -334,6 +347,15 @@ def secure_boot():
     return flask.send_from_directory(
         "../static/files", "secure-boot-master-ca.crl"
     )
+
+
+@app.route("/.well-known/security.txt")
+def security_txt():
+    """
+    Security contact details (RFC 9116). Update the Expires field in
+    static/files/security.txt before it passes.
+    """
+    return flask.send_from_directory("../static/files", "security.txt")
 
 
 @app.route("/juju/docs/search", methods=["GET"])
