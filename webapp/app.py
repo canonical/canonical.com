@@ -43,7 +43,12 @@ from canonicalwebteam.form_generator import FormGenerator
 from canonicalwebteam.search import build_search_view
 from canonicalwebteam.templatefinder import TemplateFinder
 from jinja2 import ChoiceLoader, FileSystemLoader
-from requests.exceptions import ConnectionError, HTTPError, RetryError
+from requests.exceptions import (
+    ConnectionError,
+    HTTPError,
+    RetryError,
+    Timeout,
+)
 from werkzeug.exceptions import HTTPException
 from urllib3.exceptions import MaxRetryError
 from slugify import slugify
@@ -579,6 +584,28 @@ def handle_job_details(job_id, job_title):
         return job_details(session, greenhouse, harvest, job_id)
 
 
+def _render_job_application_error(template, status, **context):
+    response = flask.make_response(
+        flask.render_template(template, **context), status
+    )
+    response.cache_control.no_store = True
+    return response
+
+
+def _job_application_unconfirmed(context, status):
+    context["message"] = {
+        "type": "negative",
+        "title": "Submission not confirmed",
+        "text": (
+            "We could not confirm that your application was received."
+            " Check for a confirmation email before submitting again."
+        ),
+    }
+    return _render_job_application_error(
+        "careers/job-detail.html", status, **context
+    )
+
+
 def job_details(session, greenhouse, harvest, job_id):
     context = {
         "recaptcha_site_key": RECAPTCHA_SITE_KEY,
@@ -618,13 +645,23 @@ def job_details(session, greenhouse, harvest, job_id):
         context["job"]["is_remote"] = is_remote(context["job"])
 
     except HTTPError as error:
-        if error.response.status_code == 404:
+        status = error.response.status_code
+        if status == 404:
             logger.exception(
                 f"requesting details for non-existing job post {job_id=}"
             )
             flask.abort(404)
-        else:
-            raise error
+        if flask.request.method == "POST" and 500 <= status < 600:
+            logger.error(
+                "Job lookup failed before application submission: "
+                "job %s (HTTP %s)",
+                job_id,
+                status,
+            )
+            return _render_job_application_error(
+                "careers/_application-unavailable.html", 502, job_id=job_id
+            )
+        raise
 
     if flask.request.method == "POST":
         recaptcha_token = flask.request.form.get("recaptcha_token")
@@ -641,21 +678,34 @@ def job_details(session, greenhouse, harvest, job_id):
             }
             return flask.render_template("/careers/job-detail.html", **context)
 
-        response = greenhouse.submit_application(
-            flask.request.form, flask.request.files, job_id
-        )
+        try:
+            response = greenhouse.submit_application(
+                flask.request.form, flask.request.files, job_id
+            )
+        except (Timeout, ConnectionError) as error:
+            logger.error(
+                "Application submission not confirmed for job %s (%s)",
+                job_id,
+                type(error).__name__,
+            )
+            status = 504 if isinstance(error, Timeout) else 503
+            # Greenhouse may have received the POST. Do not retry it.
+            return _job_application_unconfirmed(context, status)
+
         if response.status_code == 200:
             return flask.render_template("/careers/thank-you.html", **context)
 
-        else:
-            logger.error(
-                f"submit application error {response.status_code=} {job_id=}"
-            )
-            context["message"] = {
-                "type": "negative",
-                "title": f"Error {response.status_code}",
-                "text": f"{response.reason}. Please try again!",
-            }
+        logger.error(
+            f"submit application error {response.status_code=} {job_id=}"
+        )
+        if 500 <= response.status_code < 600:
+            return _job_application_unconfirmed(context, 502)
+
+        context["message"] = {
+            "type": "negative",
+            "title": f"Error {response.status_code}",
+            "text": f"{response.reason}. Please try again!",
+        }
 
     response = flask.make_response(
         flask.render_template("careers/job-detail.html", **context)
